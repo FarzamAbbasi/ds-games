@@ -44,6 +44,15 @@ class FakeInput:
     def fire_held(self):
         return self.fire
 
+    stick_values = (0.0, 0.0, 0.0, 0.0)
+    shoot = False
+
+    def sticks(self):
+        return self.stick_values
+
+    def shoot_held(self):
+        return self.shoot
+
 
 def run(scene, inp, seconds, act_fn=None, draw_every=0):
     frames = int(seconds * 60)

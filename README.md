@@ -9,6 +9,17 @@ A small game menu for Ubuntu, made for a PS4 DualShock 4 controller over Bluetoo
 | **Glow Worm**     | `glow_worm.py`     | Eat berries to grow; don't hit the border or your own tail        |
 | **Prism Breaker** | `prism_breaker.py` | Bounce the ball off your paddle and shatter every crystal         |
 | **Rotor Storm**   | `rotor_storm.py`   | Vertical-scrolling helicopter shooter with power-ups, bombs and a boss each stage |
+| **Dread Station** | `dread_station.py` | First-person shooter on a raycasting engine: doors, keycard, three monster types, three weapons, two sectors |
+
+### Dread Station controls
+
+| Action              | Controller        | Keyboard / mouse            |
+|---------------------|-------------------|-----------------------------|
+| Move / strafe       | Left stick        | W A S D                     |
+| Turn                | Right stick       | Left / Right arrows         |
+| Fire                | R2 (or Square)    | Ctrl / left mouse button    |
+| Open door / use     | Cross             | E / Enter / Space           |
+| Switch weapon       | L1 / R1           | Q, or 1 2 3                 |
 
 ## Run
 
@@ -61,4 +72,5 @@ game state once you install `packaging/99-firefly-maze.rules` (optional, see the
 ```sh
 .venv/bin/python tests/test_game.py
 .venv/bin/python tests/test_arcade.py
+.venv/bin/python tests/test_dread.py
 ```

@@ -57,6 +57,8 @@ class Actions:
 
     def __init__(self, **pressed):
         self.confirm = self.pause = self.back = self.fullscreen = self.bomb = False
+        self.l1 = self.r1 = False
+        self.select = None  # number key pressed (0-based), for direct weapon selection
         for key, value in pressed.items():
             setattr(self, key, value)
 
@@ -97,7 +99,8 @@ class Input:
                 self.name = self.joy.get_name()
         except pygame.error:
             self.ctrl = self.joy = None
-        self.prev = {"confirm": True, "back": True, "pause": True, "bomb": True}  # ignore buttons held while connecting
+        # ignore buttons held while connecting
+        self.prev = {"confirm": True, "back": True, "pause": True, "bomb": True, "l1": True, "r1": True}
 
     def handle_event(self, ev, act):
         if ev.type == pygame.JOYDEVICEADDED:
@@ -123,6 +126,12 @@ class Input:
                 act.fullscreen = True
             elif ev.key in (pygame.K_x, pygame.K_k):
                 act.bomb = True
+            elif ev.key == pygame.K_e:
+                act.confirm = True
+            elif ev.key == pygame.K_q:
+                act.l1 = True
+            elif ev.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
+                act.select = ev.key - pygame.K_1
 
     def _buttons(self):
         if self.ctrl:
@@ -130,14 +139,51 @@ class Input:
             return {"confirm": c.get_button(pygame.CONTROLLER_BUTTON_A),     # Cross
                     "back": c.get_button(pygame.CONTROLLER_BUTTON_B),        # Circle
                     "pause": c.get_button(pygame.CONTROLLER_BUTTON_START),   # Options
-                    "bomb": c.get_button(pygame.CONTROLLER_BUTTON_X)}        # Square
+                    "bomb": c.get_button(pygame.CONTROLLER_BUTTON_X),        # Square
+                    "l1": c.get_button(pygame.CONTROLLER_BUTTON_LEFTSHOULDER),
+                    "r1": c.get_button(pygame.CONTROLLER_BUTTON_RIGHTSHOULDER)}
         if self.joy:  # Linux hid_playstation button order
             n = self.joy.get_numbuttons()
 
             def btn(i):
                 return i < n and self.joy.get_button(i)
-            return {"confirm": btn(0), "back": btn(1), "pause": btn(9), "bomb": btn(3)}
+            return {"confirm": btn(0), "back": btn(1), "pause": btn(9), "bomb": btn(3),
+                    "l1": btn(4), "r1": btn(5)}
         return {}
+
+    def sticks(self):
+        """(lx, ly, rx, ry) analog sticks in -1..1 with a deadzone; y points down."""
+        raw = [0.0, 0.0, 0.0, 0.0]
+        try:
+            if self.ctrl:
+                c = self.ctrl
+                raw = [c.get_axis(a) / 32767.0 for a in (
+                    pygame.CONTROLLER_AXIS_LEFTX, pygame.CONTROLLER_AXIS_LEFTY,
+                    pygame.CONTROLLER_AXIS_RIGHTX, pygame.CONTROLLER_AXIS_RIGHTY)]
+            elif self.joy and self.joy.get_numaxes() >= 5:
+                raw = [self.joy.get_axis(a) for a in (0, 1, 3, 4)]
+        except pygame.error:
+            pass
+        out = []
+        for v in raw:
+            v = max(-1.0, min(1.0, v))
+            out.append(0.0 if abs(v) < 0.15 else (abs(v) - 0.15) / 0.85 * (1 if v > 0 else -1))
+        return tuple(out)
+
+    def shoot_held(self):
+        """R2 trigger or Square on the pad; Ctrl or left mouse button on the keyboard."""
+        trigger = 0.0
+        try:
+            if self.ctrl:
+                trigger = self.ctrl.get_axis(pygame.CONTROLLER_AXIS_TRIGGERRIGHT) / 32767.0
+            elif self.joy and self.joy.get_numaxes() >= 6:
+                trigger = (self.joy.get_axis(5) + 1) / 2  # evdev triggers rest at -1
+        except pygame.error:
+            pass
+        keys = pygame.key.get_pressed()
+        mouse = pygame.mouse.get_pressed()[0] if pygame.display.get_init() else False
+        return bool(trigger > 0.35 or self.cur.get("bomb") or keys[pygame.K_LCTRL]
+                    or keys[pygame.K_RCTRL] or mouse)
 
     def poll(self, act):
         try:

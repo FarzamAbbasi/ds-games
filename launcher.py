@@ -11,12 +11,14 @@ import firefly_maze
 import glow_worm
 import prism_breaker
 import rotor_storm
+import dread_station
 from common import (BG, DIM, FOOTER, GOLD, HEIGHT, LIGHT_DEFAULT, TEXT, UI, WIDTH, Actions, Input,
                     Lightbar, apply_effects)
 
-GAMES = [firefly_maze.Scene, glow_worm.Scene, prism_breaker.Scene, rotor_storm.Scene]
+GAMES = [firefly_maze.Scene, glow_worm.Scene, prism_breaker.Scene, rotor_storm.Scene,
+         dread_station.Scene]
 
-CARD_X, CARD_TOP, CARD_H, CARD_GAP = 32, 132, 120, 14
+CARD_X, CARD_TOP, CARD_H, CARD_GAP = 32, 128, 104, 10
 ICON_SRC = 120  # games draw their icon at this size; it is scaled to fit the card
 REPEAT_DELAY, REPEAT_RATE = 0.35, 0.13
 
@@ -108,11 +110,11 @@ class Launcher:
             s.blit(pygame.transform.smoothscale(art, icon.size), icon)
             pygame.draw.rect(s, (45, 55, 70), icon, 1, border_radius=6)
             tx = icon.right + 20
-            ui.text(ui.medium, game.TITLE, game.ACCENT if chosen else TEXT, "topleft", (tx, card.top + 14))
-            self._wrap(game.BLURB, tx, card.top + 46, card.right - tx - 18)
+            ui.text(ui.medium, game.TITLE, game.ACCENT if chosen else TEXT, "topleft", (tx, card.top + 10))
+            self._wrap(game.BLURB, tx, card.top + 40, card.right - tx - 18)
             best = self.bests.get(game.ID, 0)
             ui.text(ui.small, "BEST %d" % best if best else "Not played yet", GOLD if best else DIM,
-                    "topleft", (tx, card.bottom - 28))
+                    "topleft", (tx, card.bottom - 24))
             if chosen:
                 ui.text(ui.small, "CROSS to play", game.ACCENT, "bottomright", (card.right - 18, card.bottom - 10))
 

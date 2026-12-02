@@ -132,7 +132,7 @@ class Enemy:
 class Scene(BaseScene):
     ID = "rotor-storm"
     TITLE = "Rotor Storm"
-    BLURB = "Vertical-scrolling gunship shooter. Hold CROSS to fire, SQUARE to bomb."
+    BLURB = "Scrolling gunship shooter with power-ups and bosses."
     ACCENT = (80, 220, 200)
 
     def new_game(self):
