@@ -53,6 +53,11 @@ class FakeInput:
     def shoot_held(self):
         return self.shoot
 
+    holding = frozenset()
+
+    def held(self, name):
+        return name in self.holding
+
 
 def run(scene, inp, seconds, act_fn=None, draw_every=0):
     frames = int(seconds * 60)

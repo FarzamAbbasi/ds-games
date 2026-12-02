@@ -57,7 +57,7 @@ class Actions:
 
     def __init__(self, **pressed):
         self.confirm = self.pause = self.back = self.fullscreen = self.bomb = False
-        self.l1 = self.r1 = False
+        self.l1 = self.r1 = self.roll = False
         self.select = None  # number key pressed (0-based), for direct weapon selection
         for key, value in pressed.items():
             setattr(self, key, value)
@@ -130,6 +130,8 @@ class Input:
                 act.confirm = True
             elif ev.key == pygame.K_q:
                 act.l1 = True
+            elif ev.key in (pygame.K_LSHIFT, pygame.K_c):
+                act.roll = True
             elif ev.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                 act.select = ev.key - pygame.K_1
 
@@ -194,6 +196,14 @@ class Input:
             if down and not self.prev.get(key):
                 setattr(act, key, True)
         self.prev = self.cur = cur
+
+    HELD_KEYS = {"confirm": (pygame.K_SPACE, pygame.K_RETURN), "l1": (pygame.K_r,),
+                 "bomb": (pygame.K_x, pygame.K_k)}
+
+    def held(self, name):
+        """Is this button held right now? (pad button or its keyboard equivalent)"""
+        keys = pygame.key.get_pressed()
+        return bool(self.cur.get(name) or any(keys[k] for k in self.HELD_KEYS.get(name, ())))
 
     def fire_held(self):
         keys = pygame.key.get_pressed()

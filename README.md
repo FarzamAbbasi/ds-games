@@ -10,6 +10,18 @@ A small game menu for Ubuntu, made for a PS4 DualShock 4 controller over Bluetoo
 | **Prism Breaker** | `prism_breaker.py` | Bounce the ball off your paddle and shatter every crystal         |
 | **Rotor Storm**   | `rotor_storm.py`   | Vertical-scrolling helicopter shooter with power-ups, bombs and a boss each stage |
 | **Dread Station** | `dread_station.py` | First-person shooter on a raycasting engine: doors, keycard, three monster types, three weapons, two sectors |
+| **Ashen Citadel** | `ashen_citadel.py` | 2D acrobatic sword platformer: wall-run, wall-jump, ledge grab, combos, traps, time rewind, boss |
+
+### Ashen Citadel controls
+
+| Action                 | Controller            | Keyboard            |
+|------------------------|-----------------------|---------------------|
+| Move                   | Left stick / D-pad    | Arrows / WASD       |
+| Jump (hold = higher), wall-jump | Cross        | Space               |
+| Attack (3-hit combo)   | Square                | X                   |
+| Roll (dodges attacks)  | Circle                | Shift / C           |
+| Rewind time (hold)     | L1                    | R                   |
+| Climb / drop on ledge  | Up / Down             | Up / Down           |
 
 ### Dread Station controls
 
@@ -73,4 +85,5 @@ game state once you install `packaging/99-firefly-maze.rules` (optional, see the
 .venv/bin/python tests/test_game.py
 .venv/bin/python tests/test_arcade.py
 .venv/bin/python tests/test_dread.py
+.venv/bin/python tests/test_citadel.py
 ```
