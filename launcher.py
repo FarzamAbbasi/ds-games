@@ -13,15 +13,17 @@ import prism_breaker
 import rotor_storm
 import dread_station
 import ashen_citadel
+import godot_games
 from common import (BG, DIM, FOOTER, GOLD, HEIGHT, LIGHT_DEFAULT, TEXT, UI, WIDTH, Actions, Input,
                     Lightbar, apply_effects)
 
 GAMES = [firefly_maze.Scene, glow_worm.Scene, prism_breaker.Scene, rotor_storm.Scene,
-         dread_station.Scene, ashen_citadel.Scene]
+         dread_station.Scene, ashen_citadel.Scene, godot_games.EmberVale]
 
 CARD_X, CARD_TOP, CARD_H, CARD_GAP = 32, 124, 88, 8
 ICON_SRC = 120  # games draw their icon at this size; it is scaled to fit the card
 REPEAT_DELAY, REPEAT_RATE = 0.35, 0.13
+LIST_BOTTOM = HEIGHT - FOOTER - 8  # cards scroll when they do not all fit above the footer
 
 
 class Launcher:
@@ -36,19 +38,31 @@ class Launcher:
         self.held, self.repeat = 0, 0.0
         self.effects = []
         self.bests = {}
+        self.scroll = 0.0
+        self.first = 0
         self._enter_menu()
 
     def _enter_menu(self):
         self.scene = None
-        self.bests = {g.ID: g.best() for g in self.games}
+        self.bests = {g.ID: (g.best_label() if hasattr(g, "best_label") else
+                             ("BEST %d" % g.best() if g.best() else None)) for g in self.games}
         self.effects.append(("light", self.games[self.selected].ACCENT))
 
     def _move(self, step):
         self.selected = (self.selected + step) % len(self.games)
         self.effects += [("rumble", 0.05, 0.15, 30), ("light", self.games[self.selected].ACCENT)]
 
+    def _target_scroll(self):
+        """Scroll just enough to keep the selected card on screen."""
+        pitch = CARD_H + CARD_GAP
+        visible = (LIST_BOTTOM - CARD_TOP + CARD_GAP) // pitch
+        self.first = min(self.first, self.selected)
+        self.first = max(self.first, self.selected - visible + 1)
+        return self.first * pitch
+
     def update(self, dt, act, inp):
         self.t += dt
+        self.scroll += (self._target_scroll() - self.scroll) * min(1.0, dt * 14)
         if self.scene:
             self.scene.update(dt, act, inp)
             self.effects += self.scene.effects
@@ -93,8 +107,12 @@ class Launcher:
         ui.text(ui.large, "PC ARCADE", GOLD, "center", (WIDTH // 2, 54))
         ui.text(ui.small, "Pick a game with the D-pad or left stick", DIM, "center", (WIDTH // 2, 98))
 
+        s.set_clip(pygame.Rect(0, CARD_TOP - 6, WIDTH, LIST_BOTTOM - CARD_TOP + 12))
         for i, game in enumerate(self.games):
-            card = pygame.Rect(CARD_X, CARD_TOP + i * (CARD_H + CARD_GAP), WIDTH - 2 * CARD_X, CARD_H)
+            card = pygame.Rect(CARD_X, CARD_TOP + i * (CARD_H + CARD_GAP) - round(self.scroll),
+                               WIDTH - 2 * CARD_X, CARD_H)
+            if card.bottom < CARD_TOP - 6 or card.top > LIST_BOTTOM + 6:
+                continue
             chosen = i == self.selected
             if chosen:
                 ui.blit_glow(card.center, 330, game.ACCENT, 26)
@@ -113,12 +131,17 @@ class Launcher:
             tx = icon.right + 20
             ui.text(ui.medium, game.TITLE, game.ACCENT if chosen else TEXT, "topleft", (tx, card.top + 8))
             self._wrap(game.BLURB, tx, card.top + 36, card.right - tx - 18)
-            best = self.bests.get(game.ID, 0)
-            ui.text(ui.small, "BEST %d" % best if best else "Not played yet", GOLD if best else DIM,
-                    "topleft", (tx, card.bottom - 22))
+            best = self.bests.get(game.ID)
+            ui.text(ui.small, best or "Not played yet", GOLD if best else DIM, "topleft", (tx, card.bottom - 22))
             if chosen:
                 ui.text(ui.small, "CROSS to play", game.ACCENT, "bottomright", (card.right - 18, card.bottom - 8))
 
+        s.set_clip(None)
+        pitch = CARD_H + CARD_GAP
+        if self.scroll > 1:
+            ui.text(ui.small, "more", DIM, "midright", (WIDTH - CARD_X, CARD_TOP - 14))
+        if CARD_TOP + len(self.games) * pitch - CARD_GAP - self.scroll > LIST_BOTTOM + 1:
+            ui.text(ui.small, "more", DIM, "midright", (WIDTH - CARD_X, LIST_BOTTOM + 2))
         hint_y = HEIGHT - FOOTER // 2
         ui.text(ui.small, "CROSS: play    CIRCLE: quit    F11: fullscreen", DIM, "midleft", (16, hint_y))
         ui.controller_status(inp)

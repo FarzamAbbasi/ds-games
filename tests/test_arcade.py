@@ -14,6 +14,9 @@ import pygame  # noqa: E402
 import common  # noqa: E402
 import glow_worm  # noqa: E402
 import launcher  # noqa: E402
+import godot_games  # noqa: E402
+import json  # noqa: E402
+import time  # noqa: E402
 import prism_breaker as pb  # noqa: E402
 import rotor_storm as rs  # noqa: E402
 import math  # noqa: E402
@@ -304,6 +307,8 @@ def test_menu_navigation_launch_and_return():
 
     inp.dir = None
     for index, cls in enumerate(launcher.GAMES):
+        if issubclass(cls, godot_games.GodotScene):
+            continue  # separate process; covered by the tests below
         app.selected = index
         app.update(0.016, Actions(confirm=True), inp)
         assert isinstance(app.scene, cls)
@@ -324,8 +329,64 @@ def test_menu_navigation_launch_and_return():
 def test_menu_shows_saved_best_scores():
     common.save_high(common.high_score_path(glow_worm.Scene.ID), 420)
     app = launcher.Launcher(SCREEN)
-    assert app.bests[glow_worm.Scene.ID] == 420
+    assert app.bests[glow_worm.Scene.ID] == "BEST 420"
     app.draw(FakeInput())
+
+
+def test_menu_scrolls_to_keep_the_selection_visible():
+    app = launcher.Launcher(SCREEN)
+    inp = FakeInput()
+    app.selected = len(app.games) - 1
+    for _ in range(60):
+        app.update(1 / 60, Actions(), inp)
+    top = launcher.CARD_TOP + app.selected * (launcher.CARD_H + launcher.CARD_GAP) - app.scroll
+    assert launcher.CARD_TOP <= top and top + launcher.CARD_H <= launcher.LIST_BOTTOM + 1
+    app.draw(inp)
+    app.selected = 0
+    for _ in range(60):
+        app.update(1 / 60, Actions(), inp)
+    assert app.scroll < 1
+
+
+def test_godot_card_waits_for_the_game_process():
+    scene = godot_games.EmberVale(SCREEN, command=[sys.executable, "-c", "import time; time.sleep(0.3)"])
+    inp = FakeInput()
+    scene.update(0.016, Actions(back=True), inp)  # the pad belongs to the game while it runs
+    assert not scene.done
+    scene.draw(inp)
+    deadline = time.time() + 5
+    while not scene.done and time.time() < deadline:
+        scene.update(0.016, Actions(), inp)
+        time.sleep(0.02)
+    assert scene.done
+
+
+def test_godot_card_reports_missing_engine():
+    real = godot_games.godot_binary
+    godot_games.godot_binary = lambda: None
+    try:
+        scene = godot_games.EmberVale(SCREEN)
+    finally:
+        godot_games.godot_binary = real
+    assert scene.error and scene.proc is None
+    scene.draw(FakeInput())
+    scene.update(0.016, Actions(back=True), FakeInput())
+    assert scene.done
+
+
+def test_godot_card_close_stops_the_game():
+    scene = godot_games.EmberVale(SCREEN, command=[sys.executable, "-c", "import time; time.sleep(30)"])
+    scene.close()
+    assert scene.proc.poll() is not None
+
+
+def test_godot_best_time_label():
+    path = godot_games.EmberVale.best_path()
+    assert godot_games.EmberVale.best_label() is None
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump({"best": 95.25}, f)
+    assert godot_games.EmberVale.best_label() == "BEST TIME 1:35.2"
 
 
 if __name__ == "__main__":

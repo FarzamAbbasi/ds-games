@@ -11,6 +11,7 @@ A small game menu for Ubuntu, made for a PS4 DualShock 4 controller over Bluetoo
 | **Rotor Storm**   | `rotor_storm.py`   | Vertical-scrolling helicopter shooter with power-ups, bombs and a boss each stage |
 | **Dread Station** | `dread_station.py` | First-person shooter on a raycasting engine: doors, keycard, three monster types, three weapons, two sectors |
 | **Ashen Citadel** | `ashen_citadel.py` | 2D acrobatic sword platformer: wall-run, wall-jump, ledge grab, combos, traps, time rewind, boss |
+| **Ember Vale**    | `ember_vale/` (Godot 4) | 3D flight through a valley at dusk: gather light shards, relight five beacons. PBR terrain, volumetric fog, SDFGI, HDR sky |
 
 ### Ashen Citadel controls
 
@@ -22,6 +23,28 @@ A small game menu for Ubuntu, made for a PS4 DualShock 4 controller over Bluetoo
 | Roll (dodges attacks)  | Circle                | Shift / C           |
 | Rewind time (hold)     | L1                    | R                   |
 | Climb / drop on ledge  | Up / Down             | Up / Down           |
+
+### Ember Vale (3D, Godot 4)
+
+Ember Vale is a Godot 4 project, not pygame. The launcher starts it in its own fullscreen window
+and returns to the menu when you quit it (Options, then Circle). It needs Godot 4.4 or newer on
+`PATH` as `godot` (or set `GODOT=/path/to/godot`). To run it directly:
+
+```bash
+godot --path ember_vale            # play
+godot --path ember_vale -- --autotest   # a bot plays the whole game; exit code 0 on success
+```
+
+| Action          | Controller             | Keyboard / mouse           |
+|-----------------|------------------------|----------------------------|
+| Fly             | Left stick             | W A S D                    |
+| Look around     | Right stick            | Arrows / right-drag        |
+| Rise / descend  | Cross / Circle or L2   | Space / Ctrl               |
+| Boost           | R2 (or R1)             | Shift                      |
+| Pause           | Options                | Esc                        |
+
+Terrain, sky and rock textures and the boulder and log models are CC0 assets from
+[Poly Haven](https://polyhaven.com).
 
 ### Dread Station controls
 
