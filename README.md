@@ -1,0 +1,64 @@
+# PC Arcade
+
+A small game menu for Ubuntu, made for a PS4 DualShock 4 controller over Bluetooth
+(keyboard works too). Pick a game with the D-pad or left stick and press Cross to play.
+
+| Game              | File               | What it is                                                        |
+|-------------------|--------------------|-------------------------------------------------------------------|
+| **Firefly Maze**  | `firefly_maze.py`  | Collect every light in a hedge maze; glow orbs let you chase the moths |
+| **Glow Worm**     | `glow_worm.py`     | Eat berries to grow; don't hit the border or your own tail        |
+| **Prism Breaker** | `prism_breaker.py` | Bounce the ball off your paddle and shatter every crystal         |
+| **Rotor Storm**   | `rotor_storm.py`   | Vertical-scrolling helicopter shooter with power-ups, bombs and a boss each stage |
+
+## Run
+
+```sh
+./run.sh            # opens the menu; creates .venv and installs pygame on first run
+```
+
+Inside a game, **Options** pauses; **Circle** on the pause or game-over screen goes back to
+the menu. Circle on the menu quits.
+
+### Adding a game
+
+Create a module with a `Scene` class (subclass `common.BaseScene`: set `ID`, `TITLE`, `BLURB`,
+`ACCENT` and implement `new_game`, `step`, `draw_game`, `draw_icon`), then add it to `GAMES` in
+`launcher.py`.
+
+## Pair the PS4 controller (once)
+
+Ubuntu's kernel already has the driver (`hid_playstation`); you only need to pair it.
+
+1. Hold **SHARE + PS** on the controller until the lightbar flashes quickly.
+2. Pair it, either in *Settings → Bluetooth* (pick "Wireless Controller") or in a terminal:
+   ```sh
+   bluetoothctl
+   scan on                # wait for "Wireless Controller" and note its MAC address
+   pair   XX:XX:XX:XX:XX:XX
+   trust  XX:XX:XX:XX:XX:XX
+   connect XX:XX:XX:XX:XX:XX
+   ```
+3. Next time, just press **PS** to reconnect. The game picks up the controller while running
+   (the footer shows it in green).
+
+## Controls
+
+| Action            | Controller           | Keyboard        |
+|-------------------|----------------------|-----------------|
+| Move / steer      | D-pad or left stick  | Arrows / WASD   |
+| Play / confirm / launch ball | Cross     | Enter / Space   |
+| Fire (hold, Rotor Storm) | Cross        | Space / Z / J   |
+| Bomb (Rotor Storm) | Square              | X / K           |
+| Pause / resume    | Options              | P / Esc         |
+| Back / quit       | Circle               | Esc / Backspace |
+| Fullscreen        | -                    | F11             |
+
+The controller rumbles when you're caught or catch a moth. The lightbar changes colour with the
+game state once you install `packaging/99-firefly-maze.rules` (optional, see the file).
+
+## Tests
+
+```sh
+.venv/bin/python tests/test_game.py
+.venv/bin/python tests/test_arcade.py
+```

@@ -1,0 +1,4 @@
+# Optional: lets Firefly Maze change the DualShock 4 lightbar colour without root.
+# Install:  sudo cp packaging/99-firefly-maze.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+# then reconnect the controller.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*:rgb:indicator", RUN+="/bin/chmod 0666 /sys%p/multi_intensity /sys%p/brightness"
