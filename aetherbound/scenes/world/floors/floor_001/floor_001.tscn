@@ -1,0 +1,530 @@
+[gd_scene load_steps=55 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
+[ext_resource type="Resource" path="res://data/floors/floor_001.tres" id="2_floor_001"]
+[ext_resource type="Script" path="res://scenes/world/common/island_terrain.gd" id="3_island_terrain"]
+[ext_resource type="Shader" path="res://shaders/terrain_stylized.gdshader" id="4_terrain_stylized"]
+[ext_resource type="Script" path="res://scenes/world/common/prop_scatter.gd" id="5_prop_scatter"]
+[ext_resource type="Script" path="res://scenes/world/common/grass_field.gd" id="6_grass_field"]
+[ext_resource type="Shader" path="res://shaders/grass_blades.gdshader" id="7_grass_blades"]
+[ext_resource type="Script" path="res://scenes/world/common/floating_island.gd" id="8_floating_island"]
+[ext_resource type="Shader" path="res://shaders/cloud_sea.gdshader" id="9_cloud_sea"]
+[ext_resource type="Shader" path="res://shaders/water_stylized.gdshader" id="10_water_stylized"]
+[ext_resource type="Script" path="res://scenes/world/common/area_zone.gd" id="11_area_zone"]
+[ext_resource type="Script" path="res://scenes/world/common/point_of_interest.gd" id="12_point_of_interest"]
+[ext_resource type="Script" path="res://scenes/world/common/solid_props.gd" id="13_solid_props"]
+[ext_resource type="PackedScene" path="res://scenes/world/common/waystone.tscn" id="14_waystone"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_market_blue.gltf" id="15_building_market_bl"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_tavern_blue.gltf" id="16_building_tavern_bl"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_home_A_blue.gltf" id="17_building_home_A_bl"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_home_B_blue.gltf" id="18_building_home_B_bl"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_blacksmith_blue.gltf" id="19_building_blacksmit"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_church_blue.gltf" id="20_building_church_bl"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_tower_A_blue.gltf" id="21_building_tower_A_b"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_well_blue.gltf" id="22_building_well_blue"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_windmill_blue.gltf" id="23_building_windmill_"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_castle_blue.gltf" id="24_building_castle_bl"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_tower_B_blue.gltf" id="25_building_tower_B_b"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/wall_straight_gate.gltf" id="26_wall_straight_gate"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/wall_straight.gltf" id="27_wall_straight"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_destroyed.gltf" id="28_building_destroyed"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/tree_single_A.gltf" id="29_tree_single_A"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/tree_single_B.gltf" id="30_tree_single_B"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/trees_B_large.gltf" id="31_trees_B_large"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_C.gltf" id="32_rock_single_C"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_E.gltf" id="33_rock_single_E"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_D.gltf" id="34_rock_single_D"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_big.gltf" id="35_cloud_big"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_small.gltf" id="36_cloud_small"]
+
+[sub_resource type="FastNoiseLite" id="s1"]
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="s2"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("s1")
+
+[sub_resource type="ProceduralSkyMaterial" id="s3"]
+sky_top_color = Color(0.2, 0.43, 0.85, 1)
+sky_horizon_color = Color(0.7, 0.82, 0.95, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.62, 0.72, 0.88, 1)
+ground_horizon_color = Color(0.7, 0.82, 0.95, 1)
+sun_angle_max = 20.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="s4"]
+sky_material = SubResource("s3")
+radiance_size = 2
+
+[sub_resource type="Environment" id="s5"]
+background_mode = 2
+sky = SubResource("s4")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.6
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_blend_mode = 1
+fog_enabled = true
+fog_light_color = Color(0.72, 0.8, 0.94, 1)
+fog_density = 0.0011
+fog_aerial_perspective = 0.55
+fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0035
+volumetric_fog_albedo = Color(0.92, 0.95, 1, 1)
+volumetric_fog_anisotropy = 0.55
+volumetric_fog_length = 90.0
+volumetric_fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.05
+adjustment_saturation = 1.15
+
+[sub_resource type="ShaderMaterial" id="s6"]
+shader = ExtResource("4_terrain_stylized")
+shader_parameter/noise_tex = SubResource("s2")
+
+[sub_resource type="ShaderMaterial" id="s7"]
+shader = ExtResource("7_grass_blades")
+
+[sub_resource type="ShaderMaterial" id="s8"]
+render_priority = -1
+shader = ExtResource("9_cloud_sea")
+shader_parameter/noise_tex = SubResource("s2")
+
+[sub_resource type="PlaneMesh" id="s9"]
+material = SubResource("s8")
+size = Vector2(5000, 5000)
+
+[sub_resource type="ShaderMaterial" id="s10"]
+shader = ExtResource("10_water_stylized")
+shader_parameter/noise_tex = SubResource("s2")
+
+[sub_resource type="PlaneMesh" id="s11"]
+material = SubResource("s10")
+size = Vector2(96, 96)
+subdivide_width = 8
+subdivide_depth = 8
+
+[sub_resource type="CylinderShape3D" id="s12"]
+height = 400.0
+radius = 240
+
+[sub_resource type="CylinderShape3D" id="s13"]
+height = 400.0
+radius = 40
+
+[sub_resource type="CylinderShape3D" id="s14"]
+height = 400.0
+radius = 36
+
+[sub_resource type="CylinderShape3D" id="s15"]
+height = 400.0
+radius = 30
+
+[sub_resource type="CylinderShape3D" id="s16"]
+height = 400.0
+radius = 34
+
+[sub_resource type="CylinderShape3D" id="s17"]
+height = 400.0
+radius = 55
+
+[sub_resource type="CylinderShape3D" id="s18"]
+height = 400.0
+radius = 55
+
+[node name="Floor001" type="Node3D" node_paths=PackedStringArray("spawn_waystone")]
+script = ExtResource("1_floor_base")
+floor_data = ExtResource("2_floor_001")
+spawn_waystone = NodePath("Dawnhollow/Waystone")
+kill_height = -45.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("s5")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
+rotation_degrees = Vector3(-38, 35, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.3
+light_angular_distance = 0.8
+light_volumetric_fog_energy = 1.2
+shadow_enabled = true
+directional_shadow_max_distance = 140.0
+directional_shadow_blend_splits = true
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("3_island_terrain")
+plateaus = Array[Vector4]([Vector4(0.0, 20.0, 46, 12.0), Vector4(10.0, -140.0, 30, 32.0), Vector4(-115.0, -25.0, 24, 17.0), Vector4(95.0, 75.0, 30, 2.5), Vector4(56.0, -2.0, 11, 14.0)])
+paths = Array[PackedVector2Array]([PackedVector2Array(0, 20, 0, -12, 6, -55, -4, -95, 10, -116, 10, -134), PackedVector2Array(0, 20, -27, 9, -60, -5, -95, -20, -115, -25), PackedVector2Array(0, 20, 20, 38, 48, 54, 72, 64), PackedVector2Array(0, 20, 22, 10, 50.0, 0.0)])
+material = SubResource("s6")
+
+[node name="CloudSea" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -38, 0)
+cast_shadow = 0
+mesh = SubResource("s9")
+
+[node name="Mirrormere" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 6.2, 75)
+cast_shadow = 0
+mesh = SubResource("s11")
+
+[node name="Dawnhollow" type="Node3D" parent="."]
+script = ExtResource("13_solid_props")
+
+[node name="Waystone" parent="Dawnhollow" instance=ExtResource("14_waystone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 20)
+
+[node name="Market" parent="Dawnhollow" instance=ExtResource("15_building_market_bl")]
+transform = Transform3D(6.8944, 0, -5.7851, 0, 9, 0, 5.7851, 0, 6.8944, 16.71, 12, 0.08)
+
+[node name="Tavern" parent="Dawnhollow" instance=ExtResource("16_building_tavern_bl")]
+transform = Transform3D(2.3294, 0, -8.6933, 0, 9, 0, 8.6933, 0, 2.3294, 25.11, 12, 13.27)
+
+[node name="HouseSouthEast" parent="Dawnhollow" instance=ExtResource("17_building_home_A_bl")]
+transform = Transform3D(-8.6933, 0, -2.3294, 0, 9, 0, 2.3294, 0, -8.6933, 6.21, 12, 43.18)
+
+[node name="HouseSouth" parent="Dawnhollow" instance=ExtResource("18_building_home_B_bl")]
+transform = Transform3D(-8.4572, 0, 3.0782, 0, 9, 0, -3.0782, 0, -8.4572, -8.55, 12, 43.49)
+
+[node name="Blacksmith" parent="Dawnhollow" instance=ExtResource("19_building_blacksmit")]
+transform = Transform3D(-5.1622, 0, 7.3724, 0, 9, 0, -7.3724, 0, -5.1622, -21.3, 12, 34.91)
+
+[node name="Chapel" parent="Dawnhollow" instance=ExtResource("20_building_church_bl")]
+transform = Transform3D(7.7942, 0, 4.5, 0, 9, 0, -4.5, 0, 7.7942, -13, 12, -2.52)
+
+[node name="WatchtowerWest" parent="Dawnhollow" instance=ExtResource("21_building_tower_A_b")]
+transform = Transform3D(6.7921, 0, 1.6935, 0, 7, 0, -1.6935, 0, 6.7921, -7.26, 12, -9.11)
+
+[node name="WatchtowerEast" parent="Dawnhollow" instance=ExtResource("21_building_tower_A_b")]
+transform = Transform3D(6.7921, 0, -1.6935, 0, 7, 0, 1.6935, 0, 6.7921, 7.26, 12, -9.11)
+
+[node name="Well" parent="Dawnhollow" instance=ExtResource("22_building_well_blue")]
+transform = Transform3D(-2.8679, 0, -4.0958, 0, 5, 0, 4.0958, 0, -2.8679, 9.01, 12, 26.31)
+
+[node name="Windmill" parent="Dawnhollow" instance=ExtResource("23_building_windmill_")]
+transform = Transform3D(3.4202, 0, -9.3969, 0, 10, 0, 9.3969, 0, 3.4202, 56, 18, -2)
+
+[node name="WardensKeep" type="Node3D" parent="."]
+script = ExtResource("13_solid_props")
+
+[node name="Castle" parent="WardensKeep" instance=ExtResource("24_building_castle_bl")]
+transform = Transform3D(9, 0, 0, 0, 9, 0, 0, 0, 9, 10, 32, -150)
+
+[node name="TowerWest" parent="WardensKeep" instance=ExtResource("25_building_tower_B_b")]
+transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, -10, 32, -128)
+
+[node name="TowerEast" parent="WardensKeep" instance=ExtResource("25_building_tower_B_b")]
+transform = Transform3D(8, 0, 0, 0, 8, 0, 0, 0, 8, 30, 32, -128)
+
+[node name="Gate" parent="WardensKeep" instance=ExtResource("26_wall_straight_gate")]
+transform = Transform3D(6, 0, 0, 0, 6, 0, 0, 0, 6, 10, 32, -124)
+
+[node name="WallWest" parent="WardensKeep" instance=ExtResource("27_wall_straight")]
+transform = Transform3D(6, 0, 0, 0, 6, 0, 0, 0, 6, -2, 32, -124)
+
+[node name="WallEast" parent="WardensKeep" instance=ExtResource("27_wall_straight")]
+transform = Transform3D(6, 0, 0, 0, 6, 0, 0, 0, 6, 22, 32, -124)
+
+[node name="RuinsOfOldLumen" type="Node3D" parent="."]
+script = ExtResource("13_solid_props")
+
+[node name="Hall" parent="RuinsOfOldLumen" instance=ExtResource("28_building_destroyed")]
+transform = Transform3D(9.0631, 0, 4.2262, 0, 10, 0, -4.2262, 0, 9.0631, -115, 16.7, -25)
+
+[node name="LeaningTower" parent="RuinsOfOldLumen" instance=ExtResource("21_building_tower_A_b")]
+transform = Transform3D(5.3875, 0.48466, 4.443, 0.17296, 6.9309, -0.96578, -4.466, 0.85309, 5.3223, -103, 16, -38)
+
+[node name="BrokenWall1" parent="RuinsOfOldLumen" instance=ExtResource("27_wall_straight")]
+transform = Transform3D(1.3606, -0.41811, 3.7382, 0.143, 3.9781, 0.3929, -3.7588, 0, 1.3681, -129, 16.4, -17)
+
+[node name="BrokenWall2" parent="RuinsOfOldLumen" instance=ExtResource("27_wall_straight")]
+transform = Transform3D(3.7125, 0.62574, -1.3512, -0.588, 3.9508, 0.21401, 1.3681, 0, 3.7588, -109, 16.4, -9)
+
+[node name="BrokenWall3" parent="RuinsOfOldLumen" instance=ExtResource("27_wall_straight")]
+transform = Transform3D(-1.9973, -0.20934, 3.4594, -0.10467, 3.9945, 0.1813, -3.4641, 0, -2, -125, 16.4, -39)
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="ThornwoodTrees" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("29_tree_single_A")
+count = 150
+scatter_seed = 3
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 38), Vector3(10.0, -140.0, 32), Vector3(-115.0, -25.0, 22), Vector3(95.0, 75.0, 26), Vector3(56.0, -2.0, 10)])
+center = Vector2(105, -70)
+radius = 75.0
+cluster_threshold = 0.42
+size_range = Vector2(7, 12)
+collider_radius = 0.045
+
+[node name="HollowpineTrees" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("30_tree_single_B")
+count = 130
+scatter_seed = 4
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 38), Vector3(10.0, -140.0, 32), Vector3(-115.0, -25.0, 22), Vector3(95.0, 75.0, 26), Vector3(56.0, -2.0, 10)])
+center = Vector2(-85, 95)
+radius = 70.0
+cluster_threshold = 0.4
+size_range = Vector2(7, 11.5)
+collider_radius = 0.045
+
+[node name="LoneTrees" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("29_tree_single_A")
+count = 55
+scatter_seed = 5
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 38), Vector3(10.0, -140.0, 32), Vector3(-115.0, -25.0, 22), Vector3(95.0, 75.0, 26), Vector3(56.0, -2.0, 10)])
+radius = 185.0
+size_range = Vector2(6, 10)
+collider_radius = 0.045
+
+[node name="RimGroves" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("31_trees_B_large")
+count = 34
+scatter_seed = 6
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 38), Vector3(10.0, -140.0, 32), Vector3(-115.0, -25.0, 22), Vector3(95.0, 75.0, 26), Vector3(56.0, -2.0, 10)])
+radius = 186.0
+inner_radius = 150.0
+size_range = Vector2(6.5, 9)
+collider_radius = 0.55
+min_up = 0.7
+
+[node name="FieldRocks" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("32_rock_single_C")
+count = 70
+scatter_seed = 7
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 38), Vector3(10.0, -140.0, 32), Vector3(-115.0, -25.0, 22), Vector3(95.0, 75.0, 26), Vector3(56.0, -2.0, 10)])
+radius = 185.0
+size_range = Vector2(0.8, 2.6)
+size_by_height = false
+sink = 0.15
+max_tilt_deg = 12.0
+align_to_ground = true
+collider_radius = 0.35
+min_up = 0.6
+visibility_range = 160.0
+
+[node name="Boulders" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("33_rock_single_E")
+count = 26
+scatter_seed = 8
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 38), Vector3(10.0, -140.0, 32), Vector3(-115.0, -25.0, 22), Vector3(95.0, 75.0, 26), Vector3(56.0, -2.0, 10)])
+radius = 185.0
+size_range = Vector2(3, 6)
+size_by_height = false
+sink = 0.2
+max_tilt_deg = 10.0
+collider_radius = 0.35
+min_up = 0.55
+
+[node name="RuinStones" type="Node3D" parent="Props"]
+script = ExtResource("5_prop_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("34_rock_single_D")
+count = 28
+scatter_seed = 9
+center = Vector2(-115.0, -25.0)
+radius = 30.0
+inner_radius = 10.0
+avoid_paths = false
+size_range = Vector2(0.8, 2.4)
+size_by_height = false
+sink = 0.2
+max_tilt_deg = 20.0
+collider_radius = 0.35
+min_up = 0.6
+
+[node name="Grass" type="Node3D" parent="."]
+script = ExtResource("6_grass_field")
+terrain_path = NodePath("../Terrain")
+exclusions = Array[Vector3]([Vector3(0.0, 20.0, 12), Vector3(10.0, -148.0, 16)])
+material = SubResource("s7")
+
+[node name="Sky" type="Node3D" parent="."]
+
+[node name="FloorAbove" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 380, -420)
+script = ExtResource("8_floating_island")
+radius = 340.0
+depth = 150.0
+island_seed = 21
+
+[node name="IsleEast" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 300, 25, -140)
+script = ExtResource("8_floating_island")
+radius = 34.0
+depth = 40.0
+island_seed = 2
+
+[node name="IsleWest" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -320, 55, 60)
+script = ExtResource("8_floating_island")
+radius = 46.0
+depth = 52.0
+island_seed = 3
+
+[node name="IsleSouth" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170, -12, 330)
+script = ExtResource("8_floating_island")
+radius = 24.0
+depth = 30.0
+island_seed = 4
+
+[node name="IsleNorthWest" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -190, 95, -330)
+script = ExtResource("8_floating_island")
+radius = 30.0
+depth = 36.0
+island_seed = 5
+
+[node name="IsleFar" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 420, 140, 260)
+script = ExtResource("8_floating_island")
+radius = 60.0
+depth = 60.0
+island_seed = 6
+
+[node name="Cloud1" parent="Sky" instance=ExtResource("35_cloud_big")]
+transform = Transform3D(16, 0, 0, 0, 16, 0, 0, 0, 16, 230, -8, 40)
+
+[node name="Cloud2" parent="Sky" instance=ExtResource("36_cloud_small")]
+transform = Transform3D(10, 0, 17.321, 0, 20, 0, -17.321, 0, 10, -245, 4, -70)
+
+[node name="Cloud3" parent="Sky" instance=ExtResource("35_cloud_big")]
+transform = Transform3D(-7, 0, 12.124, 0, 14, 0, -12.124, 0, -7, 60, -18, 265)
+
+[node name="Cloud4" parent="Sky" instance=ExtResource("36_cloud_small")]
+transform = Transform3D(-16.914, 0, -6.1564, 0, 18, 0, 6.1564, 0, -16.914, -60, 12, -265)
+
+[node name="Cloud5" parent="Sky" instance=ExtResource("35_cloud_big")]
+transform = Transform3D(10.392, 0, 6, 0, 12, 0, -6, 0, 10.392, 180, 30, -230)
+
+[node name="Cloud6" parent="Sky" instance=ExtResource("36_cloud_small")]
+transform = Transform3D(11, 0, -19.053, 0, 22, 0, 19.053, 0, 11, -200, -20, 180)
+
+[node name="Zones" type="Node3D" parent="."]
+
+[node name="TheVerdantReach" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("11_area_zone")
+zone_name = "The Verdant Reach"
+description = "Wild grasslands of the first floor"
+is_safe_zone = false
+zone_priority = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/TheVerdantReach"]
+shape = SubResource("s12")
+
+[node name="DawnhollowZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+script = ExtResource("11_area_zone")
+zone_name = "Dawnhollow"
+description = "Where every climber first wakes"
+is_safe_zone = true
+zone_priority = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/DawnhollowZone"]
+shape = SubResource("s13")
+
+[node name="KeepZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -140)
+script = ExtResource("11_area_zone")
+zone_name = "Warden's Keep"
+description = "The First Gate. Its warden waits for challengers."
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/KeepZone"]
+shape = SubResource("s14")
+
+[node name="RuinsZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -115, 0, -25)
+script = ExtResource("11_area_zone")
+zone_name = "Ruins of Old Lumen"
+description = "Older than the Spire itself"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/RuinsZone"]
+shape = SubResource("s15")
+
+[node name="LakeZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 0, 75)
+script = ExtResource("11_area_zone")
+zone_name = "Mirrormere"
+description = "A still lake that mirrors the floor above"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/LakeZone"]
+shape = SubResource("s16")
+
+[node name="ThornwoodZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, -70)
+script = ExtResource("11_area_zone")
+zone_name = "Thornwood"
+description = "Old trees, older paths"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/ThornwoodZone"]
+shape = SubResource("s17")
+
+[node name="HollowpineZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -85, 0, 95)
+script = ExtResource("11_area_zone")
+zone_name = "Hollowpine"
+description = "The wind is quieter here"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/HollowpineZone"]
+shape = SubResource("s18")
+
+[node name="Landmarks" type="Node3D" parent="."]
+
+[node name="DawnhollowPoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16, 20)
+script = ExtResource("12_point_of_interest")
+label = "Dawnhollow"
+colour = Color(0.5, 0.9, 1, 1)
+
+[node name="KeepPoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 42, -140)
+script = ExtResource("12_point_of_interest")
+label = "Warden's Keep"
+colour = Color(1, 0.55, 0.4, 1)
+
+[node name="RuinsPoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -115, 21, -25)
+script = ExtResource("12_point_of_interest")
+label = "Old Lumen"
+colour = Color(1, 0.82, 0.5, 1)
+
+[node name="LakePoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 6.2, 75)
+script = ExtResource("12_point_of_interest")
+label = "Mirrormere"
+colour = Color(0.55, 0.8, 1, 1)

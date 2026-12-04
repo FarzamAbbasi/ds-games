@@ -1,0 +1,366 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scenes/menus/main_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/characters/knight/knight_model.tscn" id="2_knight"]
+[ext_resource type="Script" path="res://scenes/world/common/floating_island.gd" id="3_island"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/tree_single_A.gltf" id="4_tree"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_E.gltf" id="5_rock"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_big.gltf" id="6_cloud"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_small.gltf" id="7_cloud_small"]
+[ext_resource type="Shader" path="res://shaders/cloud_sea.gdshader" id="8_cloud_sea"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="9_settings"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.2, 0.36, 0.72, 1)
+sky_horizon_color = Color(0.98, 0.78, 0.6, 1)
+sky_curve = 0.18
+ground_bottom_color = Color(0.55, 0.55, 0.72, 1)
+ground_horizon_color = Color(0.98, 0.78, 0.6, 1)
+sun_angle_max = 18.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.08
+glow_blend_mode = 1
+fog_enabled = true
+fog_light_color = Color(0.9, 0.78, 0.7, 1)
+fog_density = 0.0025
+fog_aerial_perspective = 0.4
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_saturation = 1.12
+
+[sub_resource type="FastNoiseLite" id="noise"]
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="noise_tex"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("noise")
+
+[sub_resource type="ShaderMaterial" id="cloud_mat"]
+render_priority = -1
+shader = ExtResource("8_cloud_sea")
+shader_parameter/noise_tex = SubResource("noise_tex")
+shader_parameter/top_colour = Color(1, 0.9, 0.82, 1)
+shader_parameter/shadow_colour = Color(0.62, 0.6, 0.78, 1)
+shader_parameter/speed = 0.012
+
+[sub_resource type="PlaneMesh" id="cloud_plane"]
+material = SubResource("cloud_mat")
+size = Vector2(600, 600)
+
+[sub_resource type="StyleBoxFlat" id="title_rule"]
+bg_color = Color(0.95, 0.8, 0.5, 0.7)
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+rotation_degrees = Vector3(-22, 35, 0)
+light_color = Color(1, 0.86, 0.7, 1)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="Island" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
+script = ExtResource("3_island")
+radius = 4.5
+depth = 7.0
+island_seed = 4
+
+[node name="Tree" parent="." instance=ExtResource("4_tree")]
+transform = Transform3D(3.2, 0, 0.9, 0, 3.3, 0, -0.9, 0, 3.2, 2.3, -0.1, -1.8)
+
+[node name="Rock" parent="." instance=ExtResource("5_rock")]
+transform = Transform3D(4, 0, 1.5, 0, 4.2, 0, -1.5, 0, 4, -1.9, -0.1, -1.2)
+
+[node name="KnightModel" parent="." instance=ExtResource("2_knight")]
+transform = Transform3D(0.94, 0, -0.34, 0, 1, 0, 0.34, 0, 0.94, 0, 0, 0)
+
+[node name="IslandFar1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, -3, -28)
+script = ExtResource("3_island")
+radius = 6.0
+depth = 9.0
+island_seed = 7
+
+[node name="IslandFar2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 5, -46)
+script = ExtResource("3_island")
+radius = 10.0
+depth = 14.0
+island_seed = 8
+
+[node name="IslandFar3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 12, -90)
+script = ExtResource("3_island")
+radius = 18.0
+depth = 22.0
+island_seed = 9
+
+[node name="IslandAbove" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 95, -230)
+script = ExtResource("3_island")
+radius = 70.0
+depth = 50.0
+island_seed = 10
+
+[node name="Cloud1" parent="." instance=ExtResource("6_cloud")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 8, -4.5, -12)
+
+[node name="Cloud2" parent="." instance=ExtResource("7_cloud_small")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, -9, -6, -7)
+
+[node name="Cloud3" parent="." instance=ExtResource("6_cloud")]
+transform = Transform3D(6, 0, 0, 0, 6, 0, 0, 0, 6, 26, -2, -32)
+
+[node name="CloudSea" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -14, 0)
+cast_shadow = 0
+mesh = SubResource("cloud_plane")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 1.45, 6.2)
+rotation_degrees = Vector3(-4.5, -1.8, 0)
+current = true
+fov = 50.0
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Root" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Shade" type="ColorRect" parent="UI/Root"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 820.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.06, 0.38)
+
+[node name="Title" type="Label" parent="UI/Root"]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 96.0
+offset_right = 900.0
+offset_bottom = 206.0
+theme_type_variation = &"HeaderLarge"
+theme_override_font_sizes/font_size = 92
+text = "AETHERBOUND"
+
+[node name="Rule" type="Panel" parent="UI/Root"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 214.0
+offset_right = 560.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("title_rule")
+
+[node name="Subtitle" type="Label" parent="UI/Root"]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 226.0
+offset_right = 700.0
+offset_bottom = 266.0
+theme_type_variation = &"HeaderMedium"
+theme_override_font_sizes/font_size = 28
+text = "THE  LAST  ASCENT"
+
+[node name="MainButtons" type="VBoxContainer" parent="UI/Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 110.0
+offset_top = 420.0
+offset_right = 470.0
+offset_bottom = 700.0
+theme_override_constants/separation = 14
+
+[node name="BeginButton" type="Button" parent="UI/Root/MainButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Begin the Ascent"
+
+[node name="SettingsButton" type="Button" parent="UI/Root/MainButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Settings"
+
+[node name="CreditsButton" type="Button" parent="UI/Root/MainButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Credits"
+
+[node name="QuitButton" type="Button" parent="UI/Root/MainButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit"
+
+[node name="CreatePanel" type="PanelContainer" parent="UI/Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 100.0
+offset_top = 300.0
+offset_right = 760.0
+offset_bottom = 900.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/CreatePanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="Label" parent="UI/Root/CreatePanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Create Your Climber"
+
+[node name="Prologue" type="Label" parent="UI/Root/CreatePanel/VBox"]
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.82, 0.88, 1)
+theme_override_font_sizes/font_size = 16
+text = "On launch night, forty thousand players linked into Aetherbound: a hundred floating floors stacked into the sky. An hour later the logout option was gone, and a voice calling itself the Architect spoke to every one of them at once.
+
+\"The only way out is up. Clear the hundredth floor and the Spire will let you go.\"
+
+What becomes of those who fall, the Architect did not say."
+autowrap_mode = 3
+
+[node name="NameLabel" type="Label" parent="UI/Root/CreatePanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Name"
+
+[node name="NameEdit" type="LineEdit" parent="UI/Root/CreatePanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Wanderer"
+max_length = 16
+
+[node name="AppearanceLabel" type="Label" parent="UI/Root/CreatePanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Appearance"
+
+[node name="Grid" type="GridContainer" parent="UI/Root/CreatePanel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="HelmetCheck" type="CheckBox" parent="UI/Root/CreatePanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Helmet"
+
+[node name="CapeCheck" type="CheckBox" parent="UI/Root/CreatePanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cape"
+
+[node name="WeaponOption" type="OptionButton" parent="UI/Root/CreatePanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ShieldOption" type="OptionButton" parent="UI/Root/CreatePanel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Buttons" type="HBoxContainer" parent="UI/Root/CreatePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EnterButton" type="Button" parent="UI/Root/CreatePanel/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Enter the Spire"
+
+[node name="CreateBackButton" type="Button" parent="UI/Root/CreatePanel/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="CreditsPanel" type="PanelContainer" parent="UI/Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 100.0
+offset_top = 330.0
+offset_right = 760.0
+offset_bottom = 900.0
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/CreditsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="Label" parent="UI/Root/CreditsPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "Credits"
+
+[node name="Text" type="Label" parent="UI/Root/CreditsPanel/VBox"]
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Aetherbound - The Last Ascent
+An original game built with Godot Engine 4 (MIT licence).
+
+Character, buildings, trees and rocks: KayKit Adventurers and Medieval Hexagon packs by Kay Lousberg (kaylousberg.com), CC0.
+
+Title font: Cinzel by The Cinzel Project Authors, SIL Open Font License 1.1.
+
+Terrain, grass, clouds, water, waystones and floating islands are generated in code."
+autowrap_mode = 3
+
+[node name="CreditsBackButton" type="Button" parent="UI/Root/CreditsPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Back"
+
+[node name="SettingsPanel" parent="UI/Root" instance=ExtResource("9_settings")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="Version" type="Label" parent="UI/Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 110.0
+offset_top = -56.0
+offset_right = 700.0
+offset_bottom = -30.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.7, 0.72, 0.8, 0.7)
+theme_override_font_sizes/font_size = 14
+text = "Milestone 1 - Foundation build"

@@ -1,0 +1,72 @@
+## Pause menu (Esc / Options). Pauses the scene tree; this node keeps running (PROCESS_MODE_ALWAYS).
+class_name PauseMenu
+extends CanvasLayer
+
+@onready var _root: Control = $Root
+@onready var _info: Label = %InfoLabel
+@onready var _resume: Button = %ResumeButton
+@onready var _settings_button: Button = %SettingsButton
+@onready var _title_button: Button = %TitleButton
+@onready var _quit: Button = %QuitButton
+@onready var _menu: Control = %MenuPanel
+@onready var _settings: SettingsPanel = %SettingsPanel
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root.visible = false
+	_resume.pressed.connect(close)
+	_settings_button.pressed.connect(_open_settings)
+	_title_button.pressed.connect(_to_title)
+	_quit.pressed.connect(func() -> void: get_tree().quit())
+	_settings.closed.connect(_on_settings_closed)
+
+
+func is_open() -> bool:
+	return _root.visible
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("pause") or SceneLoader.is_loading():
+		return
+	get_viewport().set_input_as_handled()
+	if is_open():
+		close()
+	else:
+		open()
+
+
+func open() -> void:
+	get_tree().paused = true
+	_root.visible = true
+	_menu.visible = true
+	_settings.visible = false
+	var minutes := int(GameState.play_time / 60.0)
+	_info.text = "%s  ·  Floor %d  ·  Played %dh %02dm" % [GameState.character_name, GameState.current_floor,
+			minutes / 60, minutes % 60]
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_resume.grab_focus()
+	EventBus.pause_changed.emit(true)
+
+
+func close() -> void:
+	_root.visible = false
+	get_tree().paused = false
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	EventBus.pause_changed.emit(false)
+
+
+func _open_settings() -> void:
+	_menu.visible = false
+	_settings.open()
+
+
+func _on_settings_closed() -> void:
+	_menu.visible = true
+	_settings_button.grab_focus()
+
+
+func _to_title() -> void:
+	_root.visible = false
+	GameState.return_to_title()

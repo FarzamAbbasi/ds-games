@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 1
+display_name = "The Verdant Reach"
+subtitle = "Where every ascent begins"
+scene_path = "res://scenes/world/floors/floor_001/floor_001.tscn"
+recommended_level = 1
+loading_tips = PackedStringArray("The Waystone in Dawnhollow is a safe zone. Beyond the town walls, nothing protects you.", "Forty thousand minds entered the Spire on launch night. None of them have logged out since.", "Some say the Architect still walks the lower floors, wearing a face no one would recognise.", "The Warden's Keep rises on the northern ridge. Its gate will not open for the unprepared.", "The Ruins of Old Lumen were here before the Spire was finished. No one knows who built them.", "Look up. Every floor above you is a world of its own, and every one of them has a gate.")

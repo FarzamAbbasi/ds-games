@@ -1,0 +1,46 @@
+# Aetherbound – The Last Ascent
+
+A 3D fantasy MMORPG-inspired survival adventure, built with **Godot 4.7** and GDScript. Forty thousand
+players are trapped inside a virtual world of one hundred floating floors, and the only way out is up.
+
+**Status:** Milestone 1 (Foundation) is complete. That covers the title screen, character creation,
+the Floor 1 world, third-person movement and camera, HUD, pause menu, settings and automated tests.
+See [docs/MILESTONES.md](docs/MILESTONES.md).
+
+## Run
+```bash
+godot --path . --import    # first run only
+godot --path .
+```
+Needs Godot 4.4 or newer (developed and tested on 4.7.2 stable).
+
+## Controls
+| | Keyboard / mouse | Controller |
+|---|---|---|
+| Move | WASD | Left stick |
+| Camera | Mouse (click to capture), arrows | Right stick |
+| Zoom | Wheel | D-pad up / down |
+| Sprint / Walk | Shift / Alt | L3 / tilt lightly |
+| Jump / Dodge roll | Space / Ctrl | Cross (A) / Circle (B) |
+| Pause | Esc | Options |
+| Help / FPS / Fullscreen | F1 / F3 / F11 | |
+
+## Tests
+```bash
+godot --path . res://tests/smoke_test.tscn   # gameplay checks (add: -- --shots=DIR for screenshots)
+godot --path . res://tests/flow_test.tscn    # title → floor → pause → title
+```
+
+## Docs
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): systems, folder layout, scenes, input map,
+  save/multiplayer design, roadmap and story bible
+- [docs/MILESTONES.md](docs/MILESTONES.md): what's done, how to test it, known issues, what's next
+
+## Credits
+- **Characters and environment models:** [KayKit](https://kaylousberg.com) Adventurers and Medieval
+  Hexagon packs by Kay Lousberg, CC0.
+- **Title font:** Cinzel, SIL Open Font License 1.1.
+- **Everything else** (terrain, grass, water, clouds, waystones, islands, UI) is original and
+  generated in code.
+
+Aetherbound is an original work. Its world, characters and story are not based on any existing franchise.

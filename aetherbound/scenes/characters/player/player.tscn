@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/player/player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/characters/knight/knight_model.tscn" id="2_knight"]
+[ext_resource type="Script" path="res://scenes/characters/player/camera_rig.gd" id="3_rig"]
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.38
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="arm_probe"]
+radius = 0.25
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 5
+floor_max_angle = 0.837758
+floor_snap_length = 0.45
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body_shape")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="KnightModel" parent="Visual" instance=ExtResource("2_knight")]
+
+[node name="CameraRig" type="Node3D" parent="."]
+top_level = true
+script = ExtResource("3_rig")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig"]
+shape = SubResource("arm_probe")
+spring_length = 5.0
+margin = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D"]
+current = true
+fov = 70.0
+near = 0.1
+far = 2500.0
