@@ -1,8 +1,21 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/characters/knight/knight_model.tscn" id="2_knight"]
 [ext_resource type="Script" path="res://scenes/characters/player/camera_rig.gd" id="3_rig"]
+[ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="4_health"]
+[ext_resource type="Script" path="res://scripts/combat/stamina_component.gd" id="5_stamina"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="6_hurtbox"]
+[ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="7_hitbox"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="8_attack"]
+[ext_resource type="Resource" path="res://data/attacks/knight_1h_light_1.tres" id="9_l1"]
+[ext_resource type="Resource" path="res://data/attacks/knight_1h_light_2.tres" id="10_l2"]
+[ext_resource type="Resource" path="res://data/attacks/knight_1h_light_3.tres" id="11_l3"]
+[ext_resource type="Resource" path="res://data/attacks/knight_1h_heavy.tres" id="12_h1"]
+[ext_resource type="Resource" path="res://data/attacks/knight_2h_light_1.tres" id="13_g1"]
+[ext_resource type="Resource" path="res://data/attacks/knight_2h_light_2.tres" id="14_g2"]
+[ext_resource type="Resource" path="res://data/attacks/knight_2h_light_3.tres" id="15_g3"]
+[ext_resource type="Resource" path="res://data/attacks/knight_2h_heavy.tres" id="16_gh"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.38
@@ -11,20 +24,47 @@ height = 1.8
 [sub_resource type="SphereShape3D" id="arm_probe"]
 radius = 0.25
 
+[sub_resource type="CapsuleShape3D" id="hurt_shape"]
+radius = 0.45
+height = 1.8
+
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 collision_layer = 2
 collision_mask = 5
 floor_max_angle = 0.837758
 floor_snap_length = 0.45
 script = ExtResource("1_player")
+light_combo_1h = Array[ExtResource("8_attack")]([ExtResource("9_l1"), ExtResource("10_l2"), ExtResource("11_l3")])
+heavy_1h = ExtResource("12_h1")
+light_combo_2h = Array[ExtResource("8_attack")]([ExtResource("13_g1"), ExtResource("14_g2"), ExtResource("15_g3")])
+heavy_2h = ExtResource("16_gh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("body_shape")
 
+[node name="Health" type="Node" parent="."]
+script = ExtResource("4_health")
+max_health = 100.0
+
+[node name="Stamina" type="Node" parent="."]
+script = ExtResource("5_stamina")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+script = ExtResource("6_hurtbox")
+team = "player"
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("hurt_shape")
+
 [node name="Visual" type="Node3D" parent="."]
 
 [node name="KnightModel" parent="Visual" instance=ExtResource("2_knight")]
+
+[node name="Hitbox" type="Node3D" parent="Visual"]
+script = ExtResource("7_hitbox")
+team = "player"
 
 [node name="CameraRig" type="Node3D" parent="."]
 top_level = true

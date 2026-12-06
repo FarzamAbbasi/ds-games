@@ -39,12 +39,17 @@ NPCs are never presented as real players.
              └──────────────────────────────────────────────────────┘
                  ▲ emit                         │ read / call
                  │                              ▼
-  Floor scene (FloorBase) ──spawns──► Player ──owns──► CameraRig, KnightModel
-        │                              │
+  Floor scene (FloorBase) ──spawns──► Player ──owns──► CameraRig, KnightModel, Health, Stamina,
+        │                                                 Hurtbox, Hitbox
         ├─ IslandTerrain, PropScatter, GrassField (world building)
-        ├─ AreaZone ──EventBus.zone_entered──► HUD (banner, zone label)
+        ├─ AreaZone ──zone_entered/exited──► FloorBase ──current_zone_changed──► HUD, Player
+        ├─ EnemySpawner ──spawns──► Enemy (EnemyData) ──owns──► SkeletonModel, Health, Hurtbox, Hitbox
         ├─ Waystone (spawn/respawn)        PointOfInterest ──group "poi"──► Compass
         └─ HUD, PauseMenu (added by FloorBase)
+
+  Combat:  attacker's Hitbox ──scan() during the AttackData hit window──► defender's Hurtbox
+           ──take_hit(DamageInfo)──► Player / Enemy (block, parry, dodge, poise, damage)
+           ──EventBus.damage_dealt──► CombatOverlay (damage numbers), Hud (target frame)
 ```
 
 Rules:
@@ -68,31 +73,36 @@ aetherbound/
 │   ├── event_bus.gd  settings.gd  game_state.gd  scene_loader.gd
 ├── assets/                    imported third-party art (CC0 / OFL), never edited by hand
 │   ├── characters/kaykit/     Knight.glb (+ 70 animations), LICENSE.txt
+│   ├── characters/kaykit_skeletons/  Skeleton_Warrior/Minion.glb, axe, blade, shield (.gltf), LICENSE.txt
 │   ├── environment/kaykit_medieval/   buildings, trees, rocks, clouds (.gltf), LICENSE.txt
 │   └── fonts/                 Cinzel.ttf, OFL.txt
 ├── data/                      content as Resources
-│   └── floors/floor_001.tres
-├── scripts/data/              Resource class definitions (FloorData; later ItemData, SkillData…)
+│   ├── floors/floor_001.tres
+│   ├── attacks/               12 AttackData files (knight 1H/2H combos and heavies, skeleton swings)
+│   └── enemies/               skeleton_warrior.tres (Hollow Sentinel), skeleton_minion.tres (Hollow Thrall)
+├── scripts/data/              Resource class definitions: FloorData, EnemyData (later ItemData, SkillData…)
+├── scripts/combat/            AttackData, DamageInfo, HealthComponent, StaminaComponent, Hitbox, Hurtbox, HitStop
 ├── shaders/                   terrain_stylized, grass_blades, water_stylized, cloud_sea
 ├── scenes/
+│   ├── characters/common/     character_model.gd (base: play / play_once / flash)
 │   ├── characters/knight/     knight_model.tscn/.gd   (shared visual)
+│   ├── characters/enemies/    enemy.tscn/.gd (generic AI), skeleton/ (model scenes + skeleton_model.gd)
 │   ├── characters/player/     player.tscn/.gd, camera_rig.gd
 │   ├── menus/                 main_menu.tscn/.gd
-│   ├── ui/                    hud, compass, pause_menu, settings_panel, loading_screen, aether_theme.tres
+│   ├── ui/                    hud, compass, stat_bar, combat_overlay, pause_menu, settings_panel,
+│   │                          loading_screen, aether_theme.tres
 │   └── world/
 │       ├── common/            reusable world pieces: floor_base, island_terrain, prop_scatter,
 │       │                      grass_field, floating_island, area_zone, waystone, point_of_interest,
-│       │                      solid_props
+│       │                      solid_props, enemy_spawner
 │       └── floors/floor_001/  floor_001.tscn
-├── tests/                     smoke_test.tscn (features), flow_test.tscn (menu→floor→title)
+├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test
 └── docs/                      this file, MILESTONES.md
 ```
 
 Planned folders (created when their milestone starts, not before):
-- `scenes/combat/`: hitbox and hurtbox components, damage numbers.
-- `scenes/characters/enemies/`
 - `scenes/characters/npcs/`
-- `data/items/`, `data/skills/`, `data/enemies/`, `data/quests/`, `data/dialogue/`
+- `data/items/`, `data/skills/`, `data/quests/`, `data/dialogue/`
 - `autoload/save_manager.gd`
 
 ---
@@ -101,7 +111,7 @@ Planned folders (created when their milestone starts, not before):
 
 | Name | File | Responsibility |
 |---|---|---|
-| `EventBus` | autoload/event_bus.gd | Signals: `floor_entered`, `zone_entered/exited`, `player_respawned`, `pause_changed` |
+| `EventBus` | autoload/event_bus.gd | Signals: `floor_entered`, `zone_entered/exited`, `current_zone_changed`, `player_respawned`, `player_died`, `pause_changed`, `damage_dealt`, `enemy_killed`, `lock_target_changed`. Each signal's comment names its emitter and listeners. |
 | `Settings` | autoload/settings.gd | Mouse/stick sensitivity, invert Y, FOV, fullscreen, V-Sync, FPS display. Saved to `user://settings.cfg`. Handles F11 / F3 globally. |
 | `GameState` | autoload/game_state.gd | Character name and appearance, current/highest floor, play time. `enter_floor(n)` loads `data/floors/floor_%03d.tres` and asks SceneLoader to switch. Plain data only, so Milestone 7 can serialize it directly. |
 | `SceneLoader` | autoload/scene_loader.gd | `change_scene(path, floor_data)`: fades in the loading screen, loads on a background thread, swaps the scene, fades out. Exactly one floor in memory. |
@@ -117,8 +127,11 @@ The order in project.godot is EventBus, Settings, GameState, SceneLoader.
 ```
 Player (CharacterBody3D) player.gd        group "player", layer 2 (player), mask 1+3 (world, enemies)
 ├── CollisionShape3D  Capsule r=0.38 h=1.8, y=0.9
+├── Health (HealthComponent)  100 HP          Stamina (StaminaComponent)  100, regen 32/s after 0.7 s
+├── Hurtbox (Area3D, team "player", layer 6)  Capsule r=0.45
 ├── Visual (Node3D)                       rotated to face movement (model faces +Z)
-│   └── KnightModel (instance of knight_model.tscn)
+│   ├── KnightModel (instance of knight_model.tscn)
+│   └── Hitbox (Node3D, team "player")    box shaped per AttackData, +Z = forward
 └── CameraRig (Node3D) camera_rig.gd      top_level = true (follows smoothly, not rigidly)
     └── SpringArm3D  length 5, margin 0.2, shape Sphere r=0.25, mask 1 (world)
         └── Camera3D  current, fov 70, far 2500
@@ -126,9 +139,45 @@ Player (CharacterBody3D) player.gd        group "player", layer 2 (player), mask
 Properties to note: `floor_max_angle` 48°, `floor_snap_length` 0.45. Gravity is
 `physics/3d/default_gravity` = 18 m/s², heavier than real life for snappy jumps.
 
-States: `GROUND` (idle / walk / run / sprint), `AIR` (jump / fall, with coyote time and jump buffering)
-and `DODGE` (fixed-length roll with eased speed, then a cooldown). Milestone 2 adds `ATTACK`, `BLOCK`,
-`HIT` and `DEAD`.
+States:
+- `GROUND`: idle / walk / run / sprint (drains stamina), or strafing while locked on.
+- `AIR`: jump / fall, with coyote time and jump buffering.
+- `DODGE`: fixed-length roll with eased speed; invulnerable for the first 0.32 s; costs 22 stamina.
+- `ATTACK`: plays an AttackData. Lunges until the hit window closes, scans the Hitbox inside the
+  window, accepts a buffered light / heavy / dodge press that fires when the window closes, and
+  returns control at `recovery_end`.
+- `BLOCK`: guard in a 140° front cone. Within 0.2 s of raising it, a hit is parried (no damage,
+  attacker staggered); after that it costs stamina and lets 10 % (shield) or 30 % (weapon) through.
+  With too little stamina the guard breaks.
+- `HIT`: flinch with knockback (0.42 s; 0.9 s after a guard break).
+- `DEAD`: death animation; FloorBase revives the player at the Waystone after 4 s.
+
+Lock-on (Tab / middle mouse / R3) picks the visible enemy closest to the screen centre. The camera
+then looks past the player at the target with a shoulder offset; a sideways mouse or stick flick
+switches target, and the lock moves on by itself when the target dies. Without a lock, attacks
+snap to the nearest enemy within 4 m in the direction being pushed (soft lock).
+
+### Enemy – `scenes/characters/enemies/enemy.tscn`
+```
+Enemy (CharacterBody3D) enemy.gd          group "enemy", layer 3 (enemies), mask 1+2+3
+├── CollisionShape3D  (capsule sized from EnemyData at runtime)
+├── Health (HealthComponent)
+├── Hurtbox (Area3D, team "enemy", layer 6) └── Shape
+└── Visual
+    ├── <model_scene from EnemyData>   e.g. SkeletonWarriorModel (axe + shield attached to hand bones)
+    └── Hitbox (Node3D, team "enemy")
+```
+AI states:
+- `SPAWNING` (rise from the ground on respawn) → `IDLE` ⇄ `PATROL` (wander within `patrol_radius`).
+- Detection: within `detection_radius`, in a 140° front cone (or within 5 m), with line of sight.
+  It then goes `ALERT` (taunt) → `CHASE`.
+- In range it takes one of 2 attack slots and goes `ATTACK`; without a slot it circles the player.
+- `HIT` and `STAGGER` interrupt it. Poise damage (accumulating, regenerating) and parries cause
+  stagger, and a staggered enemy takes 50 % more damage.
+- `RETURN`: it gives up when the player is beyond `lose_radius`, it is dragged past `leash_radius`,
+  or the player reaches a safe zone. While returning it is immune and heals to full.
+- `DEAD`: death clip, corpse sinks after 5 s, spawner respawns after `respawn_time`.
+- Idle enemies more than 70 m from the player skip their AI tick.
 
 ### KnightModel – `scenes/characters/knight/knight_model.tscn`
 ```
@@ -154,9 +203,11 @@ Floor001 (Node3D) floor_base.gd     exports: floor_data, spawn_waystone, kill_he
 ├── Grass (GrassField)                                           (chunked MultiMesh, 85 m fade)
 ├── Sky ─ FloatingIsland ×6, KayKit clouds                       (the floor above is visible)
 ├── Zones ─ AreaZone ×7 (Area3D + tall CylinderShape3D)
-└── Landmarks ─ PointOfInterest ×4                               (shown on the compass)
+├── Landmarks ─ PointOfInterest ×4                               (shown on the compass)
+└── Enemies ─ EnemySpawner ×6 (14 skeletons): road, keep gate, ruins ×2, Thornwood, Hollowpine
 ```
-At runtime FloorBase adds: `Player`, `Hud` (CanvasLayer 10) and `PauseMenu` (CanvasLayer 50).
+At runtime FloorBase adds `Player`, `Hud` (CanvasLayer 10) and `PauseMenu` (CanvasLayer 50).
+It also keeps the zone stack and emits `current_zone_changed`, and revives the player after defeat.
 
 **Making a new floor** (the floor template workflow):
 1. Duplicate `floor_001.tscn` into `floors/floor_00N/`.
@@ -179,7 +230,10 @@ Waystone (Node3D) waystone.gd       group "waystone"
 ```
 Hud (CanvasLayer) hud.gd
 └── Root (Control, full rect, mouse ignore)
-    ├── CharacterPlate: NameLabel, FloorLabel
+    ├── CombatOverlay (Control) combat_overlay.gd   enemy bars, lock marker, damage numbers (drawn)
+    ├── CharacterPlate: NameLabel, FloorLabel, HealthBar (StatBar) + HealthText, StaminaBar (StatBar)
+    ├── TargetFrame: TargetName, TargetBar    locked target, or the last enemy hit (6 s)
+    ├── DeathOverlay: "YOU HAVE FALLEN"
     ├── Compass (Control) compass.gd       ZoneLabel
     ├── Banner: BannerTitle, BannerSubtitle      Toast      MouseHint      FpsLabel
     └── HelpPanel (PanelContainer)              F1 toggles; hides itself after 15 s
@@ -198,8 +252,18 @@ Hud (CanvasLayer) hud.gd
 ### Signals wired in code (no editor connections needed)
 | Emitter | Signal | Listener |
 |---|---|---|
-| AreaZone | `body_entered/exited` → `EventBus.zone_entered/exited` | Hud (`_on_zone_entered/exited`) |
-| FloorBase | `EventBus.player_respawned("fell")` | Hud (toast) |
+| AreaZone | `body_entered/exited` → `EventBus.zone_entered/exited` | FloorBase (zone stack) |
+| FloorBase | `EventBus.current_zone_changed(zone, previous)` | Hud (label, banner), Player (`in_safe_zone`) |
+| FloorBase | `EventBus.player_respawned("fell" / "defeated")` | Hud (toast, hide defeat screen) |
+| Player | `EventBus.player_died` | FloorBase (revive after 4 s), Hud (defeat screen) |
+| Player, Enemy | `EventBus.damage_dealt(target, info)` | CombatOverlay (numbers), Hud (target memory) |
+| Enemy | `EventBus.enemy_killed(enemy)` | Hud (toast) |
+| Enemy | `died(enemy)` | EnemySpawner (respawn timer) |
+| Player | `EventBus.lock_target_changed(target)` | No listener yet (the HUD reads `player.lock_target` each frame; Milestone 8 audio) |
+| Hitbox | `hit_landed(hurtbox, info)` | Player (hit-stop, camera shake) |
+| HealthComponent | `changed`, `died` | Hud (bar), Player / Enemy (death) |
+| StaminaComponent | `changed`, `exhausted` | Hud (bar, flash when empty) |
+| CameraRig | `target_switch_requested(direction)` | Player (switch lock target) |
 | SettingsPanel | `closed` | PauseMenu / MainMenu (show their buttons again) |
 | Buttons | `pressed` | connected in each menu's `_ready()` |
 
@@ -223,30 +287,41 @@ handler will run twice.
 | pause | Esc | Options / Start (button 6) |
 | toggle_help / toggle_fps / toggle_fullscreen | F1 / F3 / F11 | – |
 
+| attack_light | Left mouse | R1 (button 10) |
+| attack_heavy | Right mouse | R2 (axis 5) |
+| block (hold) | Q | L1 (button 9) |
+| lock_target | Middle mouse, Tab | R3 (button 8); flick right stick to switch |
+
 Menus use Godot's built-in `ui_*` actions, so the D-pad and Cross/A work there automatically.
-Milestone 2 reserves:
-- `attack_light`: LMB / R1
-- `attack_heavy`: RMB / R2
-- `block`: Q / L1
-- `lock_target`: Middle mouse / R3
-- `skill_1`–`skill_4`: 1–4 / Square, Triangle combinations
-- `interact`: E / Square (Milestone 4)
+Reserved for later milestones: `skill_1`–`skill_4` (1–4 / Square, Triangle combinations) in
+Milestone 3, and `interact` (E / Square) in Milestone 4.
 
 ## 7. Physics layers
 | Layer | Name | Used by |
 |---|---|---|
 | 1 | world | terrain, buildings, trees, rocks, waystones |
 | 2 | player | Player body |
-| 3 | enemies | (M2) enemy bodies |
+| 3 | enemies | Enemy bodies |
 | 4 | interactables | (M4) NPCs, chests, doors |
 | 5 | triggers | AreaZone (mask = player) |
+| 6 | hurtboxes | Hurtbox areas; Hitbox shape queries use mask 6. Teams prevent friendly fire. |
 
 ---
 
 ## 8. Data-driven content (Resources)
 
-Already in use: `FloorData`, which holds the number, name, subtitle, scene path, recommended level
-and loading tips.
+Already in use:
+- `FloorData`: number, name, subtitle, scene path, recommended level, loading tips.
+- `AttackData`:
+  - animation and speed, damage multiplier, poise damage, knockback, heavy flag, stamina cost,
+    hit-stop
+  - hit window and recovery as fractions of the clip, lunge distance, tracking, hit box size
+  - The hit windows were measured from the weapon-tip speed in each KayKit clip.
+- `EnemyData`:
+  - name, level, model scene, health, damage, poise, stagger time, block chance
+  - speeds, detection / lose / leash / patrol radii, attacks, attack range and cooldown
+  - animation clip names
+  - A new enemy type is a model scene plus a `.tres`.
 
 Planned. Each gets a `class_name` script in `scripts/data/` and `.tres` files in `data/`:
 - `ItemData`:
@@ -256,8 +331,7 @@ Planned. Each gets a `class_name` script in `scripts/data/` and `.tres` files in
   - id, name, icon, stamina cost, cooldown, animation clip
   - a list of `SkillStep` hit windows (start, end, damage multiplier, hitbox shape, movement impulse)
   - The combat engine plays any skill from this data; a new skill means a new `.tres`, not new code.
-- `EnemyData`:
-  - stats per level, detection/attack ranges, behaviour profile, model scene, `LootTable`
+- `EnemyData` additions: XP reward and a `LootTable` (Milestone 3).
 - `BossData`:
   - `BossPhase` list (health threshold, attack pattern weights, enrage timer), arena scene, rewards
 - `QuestData`:
@@ -319,9 +393,10 @@ Planned. Each gets a `class_name` script in `scripts/data/` and `.tres` files in
 - **Instancing:** trees, rocks and grass use MultiMesh, about 30 draw calls for thousands of
   instances. Grass is chunked and fades out at 85 m through visibility ranges.
 - **Collision:** cheap cylinder colliders for props. Exact trimesh colliders only for the few buildings.
-- **AI (M2+):**
-  - enemies tick at reduced rates outside 40 m and sleep outside 90 m
-  - spawners pool enemy instances instead of freeing and re-creating them
+- **AI:**
+  - Idle enemies more than 70 m away skip their AI tick (done).
+  - Detection checks run 4 times a second rather than every frame (done).
+  - Planned: spawners pool enemy instances instead of freeing and re-creating them.
 - **Profiling:** use the Godot profiler and monitors, plus the F3 FPS counter. The smoke test asserts
   ≥ 60 fps; the current result is 165 fps on an RTX 4070 Laptop GPU at 1600×900.
 
@@ -332,7 +407,7 @@ Planned. Each gets a `class_name` script in `scripts/data/` and `.tres` files in
 | # | Milestone | Done when |
 |---|---|---|
 | 1 | Foundation | ✅ Title, character creation, Floor 1 world, third-person movement/camera, HUD, pause, settings, tests |
-| 2 | Combat | Light/heavy combos, block/parry, stamina, health, hit reactions, one enemy type (KayKit Skeletons, CC0) with patrol→chase→attack→stagger→death, lock-on |
+| 2 | Combat | ✅ Light combos and heavies (1H and 2H), block/parry, dodge i-frames, stamina, health, hit reactions, two skeleton enemy types with full AI, lock-on, damage numbers, hit-stop, defeat and respawn |
 | 3 | RPG systems | XP/levels, attributes, inventory grid, equipment slots (visible on KnightModel), rarity, loot drops, data-driven skills |
 | 4 | World | Dawnhollow NPCs with dialogue, merchant, quests + tracker, first dungeon (KayKit Dungeon pack, CC0), interactables |
 | 5 | Boss | Floor 1 boss at Warden's Keep: phases, AoE, enrage, boss bar, rewards, unlock Floor 2 |

@@ -1,4 +1,4 @@
-[gd_scene load_steps=55 format=3]
+[gd_scene load_steps=58 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
 [ext_resource type="Resource" path="res://data/floors/floor_001.tres" id="2_floor_001"]
@@ -36,6 +36,9 @@
 [ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_D.gltf" id="34_rock_single_D"]
 [ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_big.gltf" id="35_cloud_big"]
 [ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_small.gltf" id="36_cloud_small"]
+[ext_resource type="Script" path="res://scenes/world/common/enemy_spawner.gd" id="60_spawner"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_warrior.tres" id="61_warrior"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_minion.tres" id="62_minion"]
 
 [sub_resource type="FastNoiseLite" id="s1"]
 frequency = 0.012
@@ -528,3 +531,53 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 6.2, 75)
 script = ExtResource("12_point_of_interest")
 label = "Mirrormere"
 colour = Color(0.55, 0.8, 1, 1)
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="RoadThralls" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 15, -62)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_minion")
+count = 3
+spawn_radius = 7.0
+leash_radius = 30.0
+
+[node name="KeepSentinels" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 28, -106)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("61_warrior")
+count = 2
+spawn_radius = 4.0
+leash_radius = 22.0
+
+[node name="RuinsSentinels" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -97, 17, -22)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("61_warrior")
+count = 2
+spawn_radius = 5.0
+leash_radius = 26.0
+
+[node name="RuinsThralls" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -116, 17, 0)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_minion")
+count = 2
+spawn_radius = 5.0
+leash_radius = 26.0
+
+[node name="ThornwoodThralls" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88, 14, -52)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_minion")
+count = 3
+spawn_radius = 8.0
+leash_radius = 32.0
+
+[node name="HollowpineThralls" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -72, 14, 82)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_minion")
+count = 2
+spawn_radius = 6.0
+leash_radius = 30.0

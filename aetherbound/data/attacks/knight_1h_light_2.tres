@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "Sweeping Cut"
+animation = "1H_Melee_Attack_Slice_Horizontal"
+anim_speed = 1.35
+damage_multiplier = 1.0
+poise_damage = 10.0
+knockback = 1.5
+is_heavy = false
+stamina_cost = 12.0
+hit_stop = 0.05
+hit_start = 0.15
+hit_end = 0.33
+recovery_end = 0.58
+lunge_distance = 0.9
+reach = 2.3
+width = 2.8
+height = 1.5
+offset = 0.1
