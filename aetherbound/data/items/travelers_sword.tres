@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "travelers_sword"
+display_name = "Traveler's Arming Sword"
+description = "Issued to every climber who wakes in Dawnhollow. Balanced, forgiving, unremarkable."
+kind = 0
+slot = 1
+icon = "sword"
+icon_colour = Color(0.82, 0.84, 0.9, 1)
+weight = 3.0
+value = 10
+required_level = 1
+max_stack = 1
+weapon_kind = "1h_sword"
+can_roll_rarity = false
+damage = 14.0

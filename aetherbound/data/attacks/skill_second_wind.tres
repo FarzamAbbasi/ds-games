@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "Second Wind"
+animation = "Spellcast_Raise"
+anim_speed = 1.4
+damage_multiplier = 0.0
+poise_damage = 0.0
+knockback = 0.0
+is_heavy = false
+stamina_cost = 0.0
+hit_stop = 0.0
+hit_start = 1.0
+hit_end = 1.0
+recovery_end = 0.55
+lunge_distance = 0.0
+reach = 1.0
+width = 1.0
+height = 1.0
+offset = 0.0
+tracking = false

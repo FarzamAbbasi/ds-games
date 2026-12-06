@@ -381,8 +381,16 @@ func _run() -> void:
 	await clear_enemies()
 
 	print("== Greatsword")
-	GameState.appearance["weapon"] = "2h_sword"
-	_p.model.apply_options(GameState.appearance)
+	# Weapons now come from the character sheet: put a greatsword in the pack and equip it.
+	var sheet := GameState.character
+	sheet.add_item(ItemInstance.create(ItemDB.get_item("climbers_greatsword")))
+	var gs_index := -1
+	for i in sheet.inventory.size():
+		var it: ItemInstance = sheet.inventory[i]
+		if it and it.item.id == "climbers_greatsword":
+			gs_index = i
+	check(sheet.equip_from(gs_index) == "", "the greatsword can be equipped from the pack")
+	await frames(1)
 	check(not _p.has_shield(), "the greatsword uses both hands (no shield)")
 	await place_player(0.0)
 	var front := dummy(MINION, at(0, -2.0))
@@ -405,8 +413,14 @@ func _run() -> void:
 	check(gclips == ["2H_Melee_Attack_Slice", "2H_Melee_Attack_Stab", "2H_Melee_Attack_Spin"],
 			"greatsword combo (%s)" % ", ".join(gclips))
 	check(behind.health.current < 500.0, "the spinning finisher also hits the enemy behind")
-	GameState.appearance["weapon"] = "1h_sword"
-	_p.model.apply_options(GameState.appearance)
+	# Back to the sword and shield for the rest of the run.
+	for slot_item in [["climbers_greatsword", "travelers_sword"], ["", "pinewood_buckler"]]:
+		for i in sheet.inventory.size():
+			var it: ItemInstance = sheet.inventory[i]
+			if it and it.item.id == slot_item[1]:
+				sheet.equip_from(i)
+				break
+	check(_p.has_shield() and not _p.uses_greatsword(), "sword and shield re-equipped")
 	await clear_enemies()
 
 	print("== Safe zone")

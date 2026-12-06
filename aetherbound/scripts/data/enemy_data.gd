@@ -17,6 +17,10 @@ extends Resource
 @export var stagger_time := 1.1
 ## Chance (0-1) to raise a guard against a light hit from the front while not attacking.
 @export_range(0.0, 1.0) var block_chance := 0.0
+## Experience for a kill at equal level (scaled by the level difference, see CharacterSheet).
+@export var xp_reward := 10
+## What it drops when it dies (null = nothing).
+@export var loot_table: LootTable
 ## Physics capsule.
 @export var body_radius := 0.4
 @export var body_height := 1.8

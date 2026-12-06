@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/skill_data.gd" id="1_skill"]
+[ext_resource type="Resource" path="res://data/attacks/skill_whirling_ember.tres" id="2_a1"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "whirling_ember"
+display_name = "Whirling Ember"
+description = "A full turn of steel that strikes every enemy around you."
+unlock_level = 3
+cooldown = 10.0
+stamina_cost = 26.0
+icon = "spin"
+icon_colour = Color(1.0, 0.55, 0.25, 1)
+attack_1h = ExtResource("2_a1")

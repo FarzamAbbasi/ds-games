@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "bonewarden_helm"
+display_name = "Bonewarden Helm"
+description = "Taken from a Hollow Sentinel. Still cold inside."
+kind = 0
+slot = 3
+icon = "helmet"
+icon_colour = Color(0.9, 0.88, 0.78, 1)
+weight = 2.5
+value = 40
+required_level = 3
+max_stack = 1
+defense = 5.0
+vitality = 1

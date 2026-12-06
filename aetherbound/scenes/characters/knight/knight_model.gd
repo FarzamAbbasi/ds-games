@@ -45,6 +45,20 @@ func apply_options(options: Dictionary) -> void:
 			_set_visible(SHIELDS[key], key == shield)
 
 
+## Tint the weapons with a soft glow in `colour` (rarity colour); alpha 0 removes it.
+func set_weapon_glow(colour: Color) -> void:
+	var mat: StandardMaterial3D = null
+	if colour.a > 0.0:
+		mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.albedo_color = Color(colour, 0.45)
+	for weapon in WEAPONS.values():
+		if _gear.has(weapon):
+			set_base_overlay(_gear[weapon], mat)
+
+
 func _set_visible(mesh_name: String, on: bool) -> void:
 	if _gear.has(mesh_name):
 		(_gear[mesh_name] as Node3D).visible = on

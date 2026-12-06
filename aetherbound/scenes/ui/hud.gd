@@ -1,6 +1,7 @@
 ## In-game HUD: character plate with health and stamina, compass, current zone, zone/floor banners,
 ## target frame, combat overlay (enemy bars, lock-on marker, damage numbers), defeat screen,
-## notifications, controls help and FPS. XP and level arrive with Milestone 3.
+## notifications, controls help and FPS, plus the RPG layer: level and XP bar, skill bar with the
+## healing-draught slot, a pickup feed for loot and gold, and the level-up banner.
 class_name Hud
 extends CanvasLayer
 
@@ -9,12 +10,19 @@ const DANGER := Color(1.0, 0.62, 0.45)
 const HELP_AUTO_HIDE := 15.0
 ## Without a lock, the frame shows the last enemy the player hit for this long.
 const TARGET_MEMORY := 6.0
+const FEED_LINES := 6
+const FEED_SECONDS := 4.0
+const LEVEL_UP := Color(1.0, 0.82, 0.35)
 
 @onready var _name: Label = %NameLabel
 @onready var _floor: Label = %FloorLabel
 @onready var _health_bar: StatBar = %HealthBar
 @onready var _health_text: Label = %HealthText
 @onready var _stamina_bar: StatBar = %StaminaBar
+@onready var _xp_text: Label = %XpText
+@onready var _xp_bar: StatBar = %XpBar
+@onready var _action_bar: ActionBar = %ActionBar
+@onready var _feed: VBoxContainer = %PickupFeed
 @onready var _compass: Compass = %Compass
 @onready var _zone: Label = %ZoneLabel
 @onready var _target_frame: Control = %TargetFrame
@@ -52,6 +60,9 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.enemy_killed.connect(_on_enemy_killed)
 	EventBus.damage_dealt.connect(_on_damage_dealt)
+	EventBus.notice.connect(_on_notice)
+	EventBus.loot_picked_up.connect(_on_loot_picked_up)
+	EventBus.player_leveled_up.connect(_on_leveled_up)
 
 
 func bind(floor_node: FloorBase) -> void:
@@ -66,6 +77,9 @@ func bind(floor_node: FloorBase) -> void:
 	_on_health_changed(player.health.current, player.health.max_health)
 	_health_bar.set_ratio(player.health.ratio(), true)
 	_stamina_bar.set_ratio(player.stamina.ratio(), true)
+	_action_bar.bind(player)
+	player.sheet.changed.connect(_on_sheet_changed)
+	_on_sheet_changed(true)
 	if floor_node.floor_data:
 		_floor.text = floor_node.floor_data.title()
 		show_banner(floor_node.floor_data.title().to_upper(), floor_node.floor_data.subtitle, Color(1, 0.88, 0.62))
@@ -100,6 +114,69 @@ func _on_health_changed(current: float, maximum: float) -> void:
 
 func _on_stamina_changed(current: float, maximum: float) -> void:
 	_stamina_bar.set_ratio(current / maximum if maximum > 0.0 else 0.0)
+
+
+## Level, XP text and bar. `instant` skips the bar animation (first bind).
+func _on_sheet_changed(instant := false) -> void:
+	var sheet := player.sheet
+	if sheet.level >= CharacterSheet.MAX_LEVEL:
+		_xp_text.text = "Lv %d   (max level)" % sheet.level
+		_xp_bar.set_ratio(1.0, true)
+		return
+	var need := sheet.xp_to_next()
+	var points := "   +%d points (I)" % sheet.attribute_points if sheet.attribute_points > 0 else ""
+	_xp_text.text = "Lv %d   %d / %d XP%s" % [sheet.level, sheet.xp, need, points]
+	_xp_bar.set_ratio(float(sheet.xp) / need if need > 0 else 0.0, instant)
+
+
+# --- Loot, notices, level-up ---------------------------------------------------------------
+
+## One line in the pickup feed at the right edge; it fades out after a few seconds.
+func feed(text: String, colour := Color(1, 1, 1)) -> Label:
+	var line := Label.new()
+	line.text = text
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_theme_color_override("font_color", colour)
+	line.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	line.add_theme_constant_override("outline_size", 5)
+	line.add_theme_font_size_override("font_size", 17)
+	_feed.add_child(line)
+	while _feed.get_child_count() > FEED_LINES:
+		var old := _feed.get_child(0)
+		_feed.remove_child(old)
+		old.queue_free()
+	var tw := line.create_tween()
+	tw.tween_interval(FEED_SECONDS)
+	tw.tween_property(line, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(line.queue_free)
+	return line
+
+
+func _on_loot_picked_up(item: ItemInstance, amount: int) -> void:
+	if item == null:
+		feed("+%d gold" % amount, Color(1, 0.82, 0.3))
+	elif amount > 1:
+		feed("%s  x%d" % [item.display_name(), amount], item.colour())
+	else:
+		var tier := ("  (%s)" % Rarity.name_of(item.rarity)) if item.item.is_equipment() else ""
+		feed(item.display_name() + tier, item.colour())
+
+
+## kind: "warning" -> centre toast, "xp" -> feed in gold, anything else -> feed in white.
+func _on_notice(text: String, kind: String) -> void:
+	match kind:
+		"warning":
+			toast(text, 2.5)
+		"xp":
+			feed(text, Color(0.95, 0.85, 0.55))
+		_:
+			feed(text)
+
+
+func _on_leveled_up(new_level: int) -> void:
+	show_banner("LEVEL %d" % new_level, "+%d attribute points. Press I (Share) to spend them." %
+			CharacterSheet.POINTS_PER_LEVEL, LEVEL_UP)
+	_xp_bar.flash()
 
 
 # --- Target frame --------------------------------------------------------------------------

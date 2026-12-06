@@ -34,7 +34,8 @@ NPCs are never presented as real players.
              ┌────────────── Autoloads (always alive) ──────────────┐
              │ EventBus   – cross-scene signals                     │
              │ Settings   – preferences, user://settings.cfg        │
-             │ GameState  – session data (character, floor, time)   │
+             │ ItemDB     – every ItemData in data/items, by id     │
+             │ GameState  – session data + CharacterSheet           │
              │ SceneLoader– threaded loading + loading screen       │
              └──────────────────────────────────────────────────────┘
                  ▲ emit                         │ read / call
@@ -45,7 +46,13 @@ NPCs are never presented as real players.
         ├─ AreaZone ──zone_entered/exited──► FloorBase ──current_zone_changed──► HUD, Player
         ├─ EnemySpawner ──spawns──► Enemy (EnemyData) ──owns──► SkeletonModel, Health, Hurtbox, Hitbox
         ├─ Waystone (spawn/respawn)        PointOfInterest ──group "poi"──► Compass
-        └─ HUD, PauseMenu (added by FloorBase)
+        ├─ LootDrop (spawned by FloorBase on enemy_killed, picked up into the CharacterSheet)
+        └─ HUD, PauseMenu, CharacterMenu (added by FloorBase)
+
+  RPG:     GameState.character (CharacterSheet: level, XP, attributes, gold, pack, equipment)
+           ──changed / equipment_changed──► Player (max health/stamina, damage, knight gear)
+           ──changed──► Hud (XP bar), CharacterMenu (when open)
+           FloorBase: enemy_killed → add_xp + roll LootTable → LootDrop ×n
 
   Combat:  attacker's Hitbox ──scan() during the AttackData hit window──► defender's Hurtbox
            ──take_hit(DamageInfo)──► Player / Enemy (block, parry, dodge, poise, damage)
@@ -70,7 +77,7 @@ Rules:
 aetherbound/
 ├── project.godot              input map, autoloads, physics layers, rendering
 ├── autoload/                  global singletons (registered in project.godot)
-│   ├── event_bus.gd  settings.gd  game_state.gd  scene_loader.gd
+│   ├── event_bus.gd  settings.gd  item_database.gd  game_state.gd  scene_loader.gd
 ├── assets/                    imported third-party art (CC0 / OFL), never edited by hand
 │   ├── characters/kaykit/     Knight.glb (+ 70 animations), LICENSE.txt
 │   ├── characters/kaykit_skeletons/  Skeleton_Warrior/Minion.glb, axe, blade, shield (.gltf), LICENSE.txt
@@ -78,10 +85,14 @@ aetherbound/
 │   └── fonts/                 Cinzel.ttf, OFL.txt
 ├── data/                      content as Resources
 │   ├── floors/floor_001.tres
-│   ├── attacks/               12 AttackData files (knight 1H/2H combos and heavies, skeleton swings)
-│   └── enemies/               skeleton_warrior.tres (Hollow Sentinel), skeleton_minion.tres (Hollow Thrall)
-├── scripts/data/              Resource class definitions: FloorData, EnemyData (later ItemData, SkillData…)
+│   ├── attacks/               18 AttackData files (knight combos/heavies, skill moves, drinking, skeleton swings)
+│   ├── enemies/               skeleton_warrior.tres (Hollow Sentinel), skeleton_minion.tres (Hollow Thrall)
+│   ├── items/                 19 ItemData files (weapons, shields, helmets, cloaks, trinkets, draughts, materials)
+│   ├── loot/                  hollow_thrall.tres, hollow_sentinel.tres (LootTable)
+│   └── skills/                gale_thrust, whirling_ember, second_wind, sundering_quake (SkillData)
+├── scripts/data/              Resource class definitions: FloorData, EnemyData
 ├── scripts/combat/            AttackData, DamageInfo, HealthComponent, StaminaComponent, Hitbox, Hurtbox, HitStop
+├── scripts/rpg/               Rarity, ItemData, ItemInstance, LootTable, SkillData, CharacterSheet
 ├── shaders/                   terrain_stylized, grass_blades, water_stylized, cloud_sea
 ├── scenes/
 │   ├── characters/common/     character_model.gd (base: play / play_once / flash)
@@ -89,20 +100,20 @@ aetherbound/
 │   ├── characters/enemies/    enemy.tscn/.gd (generic AI), skeleton/ (model scenes + skeleton_model.gd)
 │   ├── characters/player/     player.tscn/.gd, camera_rig.gd
 │   ├── menus/                 main_menu.tscn/.gd
-│   ├── ui/                    hud, compass, stat_bar, combat_overlay, pause_menu, settings_panel,
-│   │                          loading_screen, aether_theme.tres
+│   ├── ui/                    hud, compass, stat_bar, combat_overlay, action_bar, item_icon,
+│   │                          character_menu, pause_menu, settings_panel, loading_screen, aether_theme.tres
 │   └── world/
 │       ├── common/            reusable world pieces: floor_base, island_terrain, prop_scatter,
 │       │                      grass_field, floating_island, area_zone, waystone, point_of_interest,
-│       │                      solid_props, enemy_spawner
+│       │                      solid_props, enemy_spawner, loot_drop
 │       └── floors/floor_001/  floor_001.tscn
-├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test
+├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test
 └── docs/                      this file, MILESTONES.md
 ```
 
 Planned folders (created when their milestone starts, not before):
 - `scenes/characters/npcs/`
-- `data/items/`, `data/skills/`, `data/quests/`, `data/dialogue/`
+- `data/quests/`, `data/dialogue/`
 - `autoload/save_manager.gd`
 
 ---
@@ -111,13 +122,15 @@ Planned folders (created when their milestone starts, not before):
 
 | Name | File | Responsibility |
 |---|---|---|
-| `EventBus` | autoload/event_bus.gd | Signals: `floor_entered`, `zone_entered/exited`, `current_zone_changed`, `player_respawned`, `player_died`, `pause_changed`, `damage_dealt`, `enemy_killed`, `lock_target_changed`. Each signal's comment names its emitter and listeners. |
+| `EventBus` | autoload/event_bus.gd | Signals: `floor_entered`, `zone_entered/exited`, `current_zone_changed`, `player_respawned`, `player_died`, `pause_changed`, `damage_dealt`, `enemy_killed`, `lock_target_changed`, `notice`, `player_leveled_up`, `loot_picked_up`. Each signal's comment names its emitter and listeners. |
 | `Settings` | autoload/settings.gd | Mouse/stick sensitivity, invert Y, FOV, fullscreen, V-Sync, FPS display. Saved to `user://settings.cfg`. Handles F11 / F3 globally. |
-| `GameState` | autoload/game_state.gd | Character name and appearance, current/highest floor, play time. `enter_floor(n)` loads `data/floors/floor_%03d.tres` and asks SceneLoader to switch. Plain data only, so Milestone 7 can serialize it directly. |
+| `ItemDB` | autoload/item_database.gd | Loads every `ItemData` in `data/items/` at startup (works in exported builds: `.remap` names are handled). `get_item(id)`, `all_items()`, `count()`. Save data stores item ids and looks them up here. |
+| `GameState` | autoload/game_state.gd | Character name and appearance, `character` (the `CharacterSheet`), current/highest floor, play time. `start_new_game` builds the sheet with the starting kit picked in character creation. `enter_floor(n)` loads `data/floors/floor_%03d.tres` and asks SceneLoader to switch. Plain data only (`CharacterSheet.to_dict()`), so Milestone 7 can serialize it directly. |
 | `SceneLoader` | autoload/scene_loader.gd | `change_scene(path, floor_data)`: fades in the loading screen, loads on a background thread, swaps the scene, fades out. Exactly one floor in memory. |
 
 Order matters: `GameState` references `SceneLoader` at call time only, so load order is not an issue.
-The order in project.godot is EventBus, Settings, GameState, SceneLoader.
+The order in project.godot is EventBus, Settings, ItemDB, GameState, SceneLoader. ItemDB must come
+before GameState, whose `_ready()` builds a default character from items.
 
 ---
 
@@ -127,7 +140,7 @@ The order in project.godot is EventBus, Settings, GameState, SceneLoader.
 ```
 Player (CharacterBody3D) player.gd        group "player", layer 2 (player), mask 1+3 (world, enemies)
 ├── CollisionShape3D  Capsule r=0.38 h=1.8, y=0.9
-├── Health (HealthComponent)  100 HP          Stamina (StaminaComponent)  100, regen 32/s after 0.7 s
+├── Health (HealthComponent)  max from sheet   Stamina (StaminaComponent)  max/regen from sheet, after 0.7 s
 ├── Hurtbox (Area3D, team "player", layer 6)  Capsule r=0.45
 ├── Visual (Node3D)                       rotated to face movement (model faces +Z)
 │   ├── KnightModel (instance of knight_model.tscn)
@@ -143,7 +156,7 @@ States:
 - `GROUND`: idle / walk / run / sprint (drains stamina), or strafing while locked on.
 - `AIR`: jump / fall, with coyote time and jump buffering.
 - `DODGE`: fixed-length roll with eased speed; invulnerable for the first 0.32 s; costs 22 stamina.
-- `ATTACK`: plays an AttackData. Lunges until the hit window closes, scans the Hitbox inside the
+- `ATTACK`: plays an AttackData (combo swing, heavy, skill, or drinking a draught). Lunges until the hit window closes, scans the Hitbox inside the
   window, accepts a buffered light / heavy / dodge press that fires when the window closes, and
   returns control at `recovery_end`.
 - `BLOCK`: guard in a 140° front cone. Within 0.2 s of raising it, a hit is parried (no damage,
@@ -156,6 +169,18 @@ Lock-on (Tab / middle mouse / R3) picks the visible enemy closest to the screen 
 then looks past the player at the target with a shoulder offset; a sideways mouse or stick flick
 switches target, and the lock moves on by itself when the target dies. Without a lock, attacks
 snap to the nearest enemy within 4 m in the direction being pushed (soft lock).
+
+RPG hooks (Milestone 3):
+- `sheet` is `GameState.character`. `_apply_sheet()` pushes max health, max stamina and stamina
+  regen into the components whenever the sheet changes; a level-up also refills both.
+- Weapon damage comes from `sheet.damage()`, attack animations are sped up by `sheet.attack_speed()`,
+  and incoming damage is multiplied by `sheet.damage_taken_multiplier()` (defence).
+- `_refresh_model()` shows the equipped gear on the KnightModel and adds the rarity glow to
+  Rare-or-better weapons. Whether the player fights with a greatsword or has a shield comes from the
+  sheet, not from the creation choices.
+- `skills: Array[SkillData]` (4 slots), `skill_cooldowns`, `use_skill(i)` / `skill_error(i)`.
+  `drink_potion(index = -1)` drinks the best (or a given) draught, with a 1 s cooldown.
+- Overburdened (pack heavier than `carry_capacity()`): no sprint, 75 % move speed, dodges cost double.
 
 ### Enemy – `scenes/characters/enemies/enemy.tscn`
 ```
@@ -188,8 +213,10 @@ KnightModel (Node3D) knight_model.gd
     ├── Rig/Skeleton3D/head/Knight_Helmet, chest/Knight_Cape
     └── AnimationPlayer (Idle, Walking_A, Running_A/B, Jump_*, Dodge_*, 1H/2H attacks, Block*, Hit_*, Death_*…)
 ```
-`apply_options({helmet, cape, shield, weapon})` shows or hides gear. Milestone 3 calls it from the
-equipment system. `play(clip, blend, speed)` cross-fades; `play_once` restarts a clip.
+`apply_options({helmet, cape, shield, weapon})` shows or hides gear; the player calls it with
+`CharacterSheet.appearance()`, which is derived from the equipped items' `model_key`.
+`set_weapon_glow(colour)` adds an additive overlay on the sword meshes that survives hit flashes
+(`CharacterModel.set_base_overlay`). `play(clip, blend, speed)` cross-fades; `play_once` restarts a clip.
 
 ### Floor – `scenes/world/floors/floor_001/floor_001.tscn`
 ```
@@ -206,8 +233,20 @@ Floor001 (Node3D) floor_base.gd     exports: floor_data, spawn_waystone, kill_he
 ├── Landmarks ─ PointOfInterest ×4                               (shown on the compass)
 └── Enemies ─ EnemySpawner ×6 (14 skeletons): road, keep gate, ruins ×2, Thornwood, Hollowpine
 ```
-At runtime FloorBase adds `Player`, `Hud` (CanvasLayer 10) and `PauseMenu` (CanvasLayer 50).
-It also keeps the zone stack and emits `current_zone_changed`, and revives the player after defeat.
+At runtime FloorBase adds `Player`, `Hud` (CanvasLayer 10), `PauseMenu` (CanvasLayer 50) and
+`CharacterMenu` (CanvasLayer 40, added last so it sees Esc before the pause menu).
+It also keeps the zone stack and emits `current_zone_changed`, and revives the player after defeat
+(taking `defeat_xp_penalty` = 10 % of the XP toward the next level, never a level).
+On `enemy_killed` it gives XP (`sheet.xp_for_kill`: ±10 % per level of difference, 10–150 %),
+rolls the enemy's `LootTable` and spawns `LootDrop`s; `spawn_drop(item, gold, origin, delay)` is
+also used by the character menu's Drop button.
+
+### LootDrop – `scenes/world/common/loot_drop.gd` (built in code, `LootDrop.make()`)
+A spinning gem in the item's colour (gold: a stack of coins) with an OmniLight3D; equipment of
+Uncommon or better also sends up a light beam whose height grows with rarity. It arcs out of the
+body, then drifts toward the player within 2.6 m and is picked up within 0.9 m. A full pack leaves
+it on the ground with a warning. Items the player dropped wait 2 s *and* until the player has
+walked away. Drops vanish after 180 s.
 
 **Making a new floor** (the floor template workflow):
 1. Duplicate `floor_001.tscn` into `floors/floor_00N/`.
@@ -231,8 +270,11 @@ Waystone (Node3D) waystone.gd       group "waystone"
 Hud (CanvasLayer) hud.gd
 └── Root (Control, full rect, mouse ignore)
     ├── CombatOverlay (Control) combat_overlay.gd   enemy bars, lock marker, damage numbers (drawn)
-    ├── CharacterPlate: NameLabel, FloorLabel, HealthBar (StatBar) + HealthText, StaminaBar (StatBar)
+    ├── CharacterPlate: NameLabel, FloorLabel, HealthBar (StatBar) + HealthText, StaminaBar (StatBar),
+    │                   XpText ("Lv 3   120 / 311 XP   +3 points (I)"), XpBar (StatBar)
     ├── TargetFrame: TargetName, TargetBar    locked target, or the last enemy hit (6 s)
+    ├── ActionBar (HBox) action_bar.gd   4 skill ItemIcons (cooldown sweep, lock veil "Lv 5") + draught slot
+    ├── PickupFeed (VBox)                 "+54 XP", "+12 gold", item names in rarity colour; lines fade
     ├── DeathOverlay: "YOU HAVE FALLEN"
     ├── Compass (Control) compass.gd       ZoneLabel
     ├── Banner: BannerTitle, BannerSubtitle      Toast      MouseHint      FpsLabel
@@ -246,6 +288,12 @@ Hud (CanvasLayer) hud.gd
     CreditsPanel and SettingsPanel.
 - **PauseMenu** runs while the tree is paused (`process_mode = Always`). It pauses and unpauses the
   SceneTree and releases or recaptures the mouse.
+- **CharacterMenu** (`scenes/ui/character_menu.tscn`, layout built in code) pauses the tree while
+  open. Columns: attributes with "+" buttons and derived combat stats; 5 equipment slots; the 8×5
+  pack; a details panel comparing the selected item with the equipped one, with Equip / Use /
+  Unequip and Drop. Mouse: click selects, double-click or right-click acts. Gamepad: focus selects,
+  Cross acts, Triangle drops, Circle or Share closes. Item and skill icons are vector glyphs drawn
+  by `ItemIcon`, so no image files are needed.
 - **SettingsPanel** builds its rows in code from a short list. Every change writes to `Settings`
   immediately, and the file is saved on close.
 
@@ -257,7 +305,12 @@ Hud (CanvasLayer) hud.gd
 | FloorBase | `EventBus.player_respawned("fell" / "defeated")` | Hud (toast, hide defeat screen) |
 | Player | `EventBus.player_died` | FloorBase (revive after 4 s), Hud (defeat screen) |
 | Player, Enemy | `EventBus.damage_dealt(target, info)` | CombatOverlay (numbers), Hud (target memory) |
-| Enemy | `EventBus.enemy_killed(enemy)` | Hud (toast) |
+| Enemy | `EventBus.enemy_killed(enemy)` | Hud (toast), FloorBase (XP and loot) |
+| CharacterSheet | `changed` | Player (`_apply_sheet`), Hud (XP bar), CharacterMenu (refresh while open) |
+| CharacterSheet | `equipment_changed` | Player (`_refresh_model`: gear and weapon glow) |
+| CharacterSheet | `leveled_up(level)` → FloorBase → `EventBus.player_leveled_up` | Hud (banner), Player (refill) |
+| LootDrop | `EventBus.loot_picked_up(item, amount)` | Hud (pickup feed) |
+| Player, LootDrop, FloorBase | `EventBus.notice(text, kind)` | Hud ("warning" → toast, "xp" / "info" → feed) |
 | Enemy | `died(enemy)` | EnemySpawner (respawn timer) |
 | Player | `EventBus.lock_target_changed(target)` | No listener yet (the HUD reads `player.lock_target` each frame; Milestone 8 audio) |
 | Hitbox | `hit_landed(hurtbox, info)` | Player (hit-stop, camera shake) |
@@ -279,7 +332,8 @@ handler will run twice.
 |---|---|---|
 | move_forward / back / left / right | W S A D | Left stick |
 | camera_left / right / up / down | Arrow keys (and mouse when captured) | Right stick |
-| camera_zoom_in / out | Mouse wheel | D-pad up / down |
+| camera_zoom_in / out | Mouse wheel | – |
+| camera_zoom_cycle | – | D-pad down (button 12): near / middle / far |
 | jump | Space | Cross / A (button 0) |
 | sprint (hold) | Shift | L3 (button 7) |
 | walk (hold) | Alt | (tilt the stick lightly) |
@@ -291,10 +345,14 @@ handler will run twice.
 | attack_heavy | Right mouse | R2 (axis 5) |
 | block (hold) | Q | L1 (button 9) |
 | lock_target | Middle mouse, Tab | R3 (button 8); flick right stick to switch |
+| skill_1 / skill_2 / skill_3 / skill_4 | 1 / 2 / 3 / 4 | Square (2) / Triangle (3) / D-pad left (13) / D-pad right (14) |
+| use_potion | R | D-pad up (11) |
+| character_menu | I | Share / Back (button 4) |
+| item_drop (in the character menu) | Delete, X | Triangle (3) |
 
 Menus use Godot's built-in `ui_*` actions, so the D-pad and Cross/A work there automatically.
-Reserved for later milestones: `skill_1`–`skill_4` (1–4 / Square, Triangle combinations) in
-Milestone 3, and `interact` (E / Square) in Milestone 4.
+Triangle is both skill 2 and item_drop: the character menu pauses the game, so they never clash.
+Reserved for Milestone 4: `interact` (E / a free button, decided with the NPC work).
 
 ## 7. Physics layers
 | Layer | Name | Used by |
@@ -323,15 +381,36 @@ Already in use:
   - animation clip names
   - A new enemy type is a model scene plus a `.tres`.
 
-Planned. Each gets a `class_name` script in `scripts/data/` and `.tres` files in `data/`:
-- `ItemData`:
-  - id, name, icon, rarity (Common…Mythic), slot, stats, value, model node name
-  - `ItemInstance` holds per-item upgrade level and rolled stats.
-- `SkillData`:
-  - id, name, icon, stamina cost, cooldown, animation clip
-  - a list of `SkillStep` hit windows (start, end, damage multiplier, hitbox shape, movement impulse)
-  - The combat engine plays any skill from this data; a new skill means a new `.tres`, not new code.
-- `EnemyData` additions: XP reward and a `LootTable` (Milestone 3).
+- `EnemyData` also has `xp_reward` and `loot_table` (Milestone 3).
+- `ItemData` (`scripts/rpg/item_data.gd`):
+  - id, display name, description, kind (equipment / consumable / material), slot (weapon,
+    off-hand, head, back, trinket), icon glyph and colour, weight, value, required level, max stack
+  - `weapon_kind` (1h_sword / 2h_sword) and `model_key` (which KnightModel mesh it shows)
+  - stats: damage, defense, max health, max stamina, STR / VIT / END / AGI; heal and stamina restore
+  - `can_roll_rarity` (off for starter gear)
+- `ItemInstance` (RefCounted, not a Resource): one owned item = ItemData + count + rarity +
+  rolled bonus stats. `stat(key)` = base × rarity multiplier (damage, defence, health, stamina)
+  + bonuses. `to_dict()` / `from_dict()` store the id, so saves survive data edits.
+- `Rarity`: Common, Uncommon, Rare, Epic, Legendary, Mythic. Drop weights 600/250/100/40/9/1,
+  stat multipliers 1.0 → 1.85, one bonus stat per tier above Common, a colour per tier.
+- `LootTable`: weighted items, rolls, chance per roll, stack range, minimum rarity, gold range.
+- `SkillData`: name, description, unlock level, cooldown, stamina cost, icon, an `AttackData` for
+  one-handed and one for two-handed weapons, damage bonus, heal and stamina fractions.
+  A new skill is a new `.tres` (plus an AttackData if it swings), not new code.
+- `CharacterSheet` (RefCounted, in `GameState.character`): all RPG state and formulas:
+
+  | Value | Formula |
+  |---|---|
+  | XP to next level | round(60 × level^1.5); 3 attribute points per level; max level 100 |
+  | Max health | 60 + 8 × VIT + gear |
+  | Max stamina | 75 + 5 × END + gear |
+  | Damage | weapon damage × (1 + 0.04 × (STR − 5)) + other gear damage |
+  | Damage taken | × 50 / (50 + defence) |
+  | Attack speed | 1 + 0.015 × (AGI − 5), at least 0.7 |
+  | Stamina regen | × (1 + 0.04 × (AGI − 5)) |
+  | Carry capacity | 50 + 3 × STR |
+
+Planned. Each gets a `class_name` script and `.tres` files in `data/`:
 - `BossData`:
   - `BossPhase` list (health threshold, attack pattern weights, enrage timer), arena scene, rewards
 - `QuestData`:
@@ -408,7 +487,7 @@ Planned. Each gets a `class_name` script in `scripts/data/` and `.tres` files in
 |---|---|---|
 | 1 | Foundation | ✅ Title, character creation, Floor 1 world, third-person movement/camera, HUD, pause, settings, tests |
 | 2 | Combat | ✅ Light combos and heavies (1H and 2H), block/parry, dodge i-frames, stamina, health, hit reactions, two skeleton enemy types with full AI, lock-on, damage numbers, hit-stop, defeat and respawn |
-| 3 | RPG systems | XP/levels, attributes, inventory grid, equipment slots (visible on KnightModel), rarity, loot drops, data-driven skills |
+| 3 | RPG systems | ✅ XP/levels, attributes, derived stats, 40-slot pack with weight, 5 equipment slots shown on the knight, rarity (Common → Mythic), loot tables and world drops, 4 data-driven skills, healing draughts, character menu |
 | 4 | World | Dawnhollow NPCs with dialogue, merchant, quests + tracker, first dungeon (KayKit Dungeon pack, CC0), interactables |
 | 5 | Boss | Floor 1 boss at Warden's Keep: phases, AoE, enrage, boss bar, rewards, unlock Floor 2 |
 | 6 | Story | Dialogue system, cutscenes (AnimationPlayer + camera rails), story flags and events |

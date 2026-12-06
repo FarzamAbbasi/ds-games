@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/skill_data.gd" id="1_skill"]
+[ext_resource type="Resource" path="res://data/attacks/skill_gale_thrust_1h.tres" id="2_a1"]
+[ext_resource type="Resource" path="res://data/attacks/skill_gale_thrust_2h.tres" id="3_a2"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "gale_thrust"
+display_name = "Gale Thrust"
+description = "Dash forward and drive your blade through the first enemy in your path. Covers 4.5 m and staggers weaker foes."
+unlock_level = 1
+cooldown = 6.0
+stamina_cost = 18.0
+icon = "thrust"
+icon_colour = Color(0.55, 0.85, 1.0, 1)
+attack_1h = ExtResource("2_a1")
+attack_2h = ExtResource("3_a2")

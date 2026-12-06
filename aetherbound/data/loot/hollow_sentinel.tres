@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/loot_table.gd" id="1_loot"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="2_item"]
+[ext_resource type="Resource" path="res://data/items/healing_draught.tres" id="i0"]
+[ext_resource type="Resource" path="res://data/items/greater_healing_draught.tres" id="i1"]
+[ext_resource type="Resource" path="res://data/items/bone_shard.tres" id="i2"]
+[ext_resource type="Resource" path="res://data/items/grave_dust.tres" id="i3"]
+[ext_resource type="Resource" path="res://data/items/crested_kite.tres" id="i4"]
+[ext_resource type="Resource" path="res://data/items/tower_pavise.tres" id="i5"]
+[ext_resource type="Resource" path="res://data/items/thornback_shield.tres" id="i6"]
+[ext_resource type="Resource" path="res://data/items/lumen_sabre.tres" id="i7"]
+[ext_resource type="Resource" path="res://data/items/warden_breaker.tres" id="i8"]
+[ext_resource type="Resource" path="res://data/items/bonewarden_helm.tres" id="i9"]
+[ext_resource type="Resource" path="res://data/items/ember_of_lumen.tres" id="i10"]
+[ext_resource type="Resource" path="res://data/items/mirrormere_mantle.tres" id="i11"]
+
+[resource]
+script = ExtResource("1_loot")
+items = Array[ExtResource("2_item")]([ExtResource("i0"), ExtResource("i1"), ExtResource("i2"), ExtResource("i3"), ExtResource("i4"), ExtResource("i5"), ExtResource("i6"), ExtResource("i7"), ExtResource("i8"), ExtResource("i9"), ExtResource("i10"), ExtResource("i11")])
+weights = PackedFloat32Array(14.0, 6.0, 18.0, 14.0, 5.0, 4.0, 4.0, 4.0, 3.0, 4.0, 2.0, 3.0)
+stack_min = 1
+stack_max = 2
+rolls = 2
+drop_chance = 0.7
+gold_min = 8
+gold_max = 20

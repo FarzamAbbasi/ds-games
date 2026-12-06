@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/characters/knight/knight_model.tscn" id="2_knight"]
@@ -16,6 +16,12 @@
 [ext_resource type="Resource" path="res://data/attacks/knight_2h_light_2.tres" id="14_g2"]
 [ext_resource type="Resource" path="res://data/attacks/knight_2h_light_3.tres" id="15_g3"]
 [ext_resource type="Resource" path="res://data/attacks/knight_2h_heavy.tres" id="16_gh"]
+[ext_resource type="Script" path="res://scripts/rpg/skill_data.gd" id="17_skill"]
+[ext_resource type="Resource" path="res://data/skills/gale_thrust.tres" id="18_s1"]
+[ext_resource type="Resource" path="res://data/skills/whirling_ember.tres" id="19_s2"]
+[ext_resource type="Resource" path="res://data/skills/second_wind.tres" id="20_s3"]
+[ext_resource type="Resource" path="res://data/skills/sundering_quake.tres" id="21_s4"]
+[ext_resource type="Resource" path="res://data/attacks/drink_potion.tres" id="22_drink"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.38
@@ -38,6 +44,8 @@ light_combo_1h = Array[ExtResource("8_attack")]([ExtResource("9_l1"), ExtResourc
 heavy_1h = ExtResource("12_h1")
 light_combo_2h = Array[ExtResource("8_attack")]([ExtResource("13_g1"), ExtResource("14_g2"), ExtResource("15_g3")])
 heavy_2h = ExtResource("16_gh")
+skills = Array[ExtResource("17_skill")]([ExtResource("18_s1"), ExtResource("19_s2"), ExtResource("20_s3"), ExtResource("21_s4")])
+drink_attack = ExtResource("22_drink")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

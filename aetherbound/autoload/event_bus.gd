@@ -38,3 +38,16 @@ signal enemy_killed(enemy: Node3D)
 ## Emitted by Player. No gameplay listener yet (the HUD reads Player.lock_target every frame);
 ## Milestone 8 audio plays the lock-on sound from it.
 signal lock_target_changed(target: Node3D)
+
+## A short message for the player (pickups, "Inventory full", "Skill not ready"...).
+## Emitted by Player, LootDrop, FloorBase and CharacterMenu. Heard by Hud (toast / pickup feed).
+## `kind` is "warning" (centre toast), "xp" (gold feed line) or "info" (feed line).
+signal notice(text: String, kind: String)
+
+## The player reached a new level. Emitted by FloorBase (from CharacterSheet.leveled_up).
+## Heard by Hud (level-up banner) and Player (full heal, flash).
+signal player_leveled_up(level: int)
+
+## The player picked something up: `item` with `amount` in the stack, or gold when item is null.
+## Emitted by LootDrop. Heard by Hud (pickup feed).
+signal loot_picked_up(item: ItemInstance, amount: int)

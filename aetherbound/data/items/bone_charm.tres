@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "bone_charm"
+display_name = "Bone Charm"
+description = "A knucklebone on a leather cord. Thralls rattle less when you wear it."
+kind = 0
+slot = 5
+icon = "charm"
+icon_colour = Color(0.92, 0.9, 0.8, 1)
+weight = 0.2
+value = 25
+required_level = 1
+max_stack = 1
+max_health = 15.0

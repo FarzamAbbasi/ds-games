@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/skill_data.gd" id="1_skill"]
+[ext_resource type="Resource" path="res://data/attacks/skill_second_wind.tres" id="2_a1"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "second_wind"
+display_name = "Second Wind"
+description = "Steady your breath: restores 35% of your health and all of your stamina."
+unlock_level = 5
+cooldown = 40.0
+stamina_cost = 0.0
+icon = "wind"
+icon_colour = Color(0.5, 1.0, 0.6, 1)
+attack_1h = ExtResource("2_a1")
+heal_fraction = 0.35
+stamina_fraction = 1.0

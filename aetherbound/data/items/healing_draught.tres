@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "healing_draught"
+display_name = "Healing Draught"
+description = "Restores 40 health. Brewed in Dawnhollow's chapel."
+kind = 1
+slot = 0
+icon = "potion"
+icon_colour = Color(0.9, 0.25, 0.3, 1)
+weight = 0.3
+value = 8
+required_level = 1
+max_stack = 10
+can_roll_rarity = false
+heal_amount = 40.0

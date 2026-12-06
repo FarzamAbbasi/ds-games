@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "knights_sallet"
+display_name = "Knight's Sallet"
+description = "A plain steel helm with a narrow visor."
+kind = 0
+slot = 3
+icon = "helmet"
+icon_colour = Color(0.78, 0.8, 0.86, 1)
+weight = 2.0
+value = 10
+required_level = 1
+max_stack = 1
+can_roll_rarity = false
+defense = 3.0

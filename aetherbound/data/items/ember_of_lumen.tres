@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "ember_of_lumen"
+display_name = "Ember of Old Lumen"
+description = "A warm shard that hums when you hold it near the ruins."
+kind = 0
+slot = 5
+icon = "charm"
+icon_colour = Color(1.0, 0.6, 0.25, 1)
+weight = 0.2
+value = 120
+required_level = 4
+max_stack = 1
+strength = 2
+agility = 1

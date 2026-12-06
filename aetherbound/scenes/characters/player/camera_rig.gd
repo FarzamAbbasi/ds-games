@@ -1,4 +1,4 @@
-## Third-person orbit camera: mouse (captured) or right stick orbits, wheel / D-pad zooms,
+## Third-person orbit camera: mouse (captured) or right stick orbits, wheel or D-pad down (cycle) zooms,
 ## the SpringArm3D pulls the camera in front of walls and terrain so it never clips through.
 ## The rig is top_level so it follows the player smoothly instead of inheriting every jolt.
 ## While locked on, the rig keeps the player and the target in view and camera input switches
@@ -102,6 +102,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		distance = maxf(min_distance, distance - zoom_step)
 	elif event.is_action_pressed("camera_zoom_out"):
 		distance = minf(max_distance, distance + zoom_step)
+	elif event.is_action_pressed("camera_zoom_cycle"):
+		# Gamepad: step through near / middle / far (the D-pad's other directions are skills).
+		var stops := [min_distance + 0.8, 5.0, max_distance - 1.0]
+		var next := 0
+		for i in stops.size():
+			if distance < stops[i] - 0.1:
+				next = i
+				break
+		distance = stops[next]
 
 
 func _accumulate_switch(amount: float, threshold: float) -> void:

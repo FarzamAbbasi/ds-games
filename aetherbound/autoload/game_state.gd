@@ -1,17 +1,25 @@
 ## The running session: who the character is and where they are.
-## Milestone 7 serializes this (plus the RPG systems from Milestone 3) into save files,
-## so keep everything here plain data (no node references).
+## Milestone 7 serializes this into save files, so keep everything here plain data (no node
+## references). The character's level, attributes, inventory and equipment are in `character`.
 extends Node
 
 const FLOOR_DATA_PATH := "res://data/floors/floor_%03d.tres"
 
 var character_name := "Wanderer"
-## Visual options for the knight model; keys match CharacterAppearance.apply_options().
+## Choices made at character creation (KnightModel.apply_options() keys). In play, what the
+## knight shows comes from the equipped items: character.appearance().
 var appearance := {"helmet": true, "cape": true, "shield": "round", "weapon": "1h_sword"}
+## Level, XP, attributes, gold, inventory and equipment.
+var character: CharacterSheet = CharacterSheet.new()
 var current_floor := 1
 var highest_floor_unlocked := 1
 var play_time := 0.0
 var in_game := false
+
+
+func _ready() -> void:
+	# A usable default character, so a floor scene run on its own (F6 in the editor) has gear.
+	character = CharacterSheet.new_character(character_name, appearance)
 
 
 func _process(delta: float) -> void:
@@ -22,6 +30,7 @@ func _process(delta: float) -> void:
 func start_new_game(new_name: String, new_appearance: Dictionary) -> void:
 	character_name = new_name.strip_edges() if new_name.strip_edges() != "" else "Wanderer"
 	appearance = new_appearance.duplicate()
+	character = CharacterSheet.new_character(character_name, appearance)
 	current_floor = 1
 	highest_floor_unlocked = 1
 	play_time = 0.0

@@ -1,7 +1,9 @@
 ## Player character controller.
 ## States: GROUND (idle/walk/run/sprint/strafe), AIR (jump/fall), DODGE (roll with invulnerability),
-## ATTACK (light combo / heavy), BLOCK (guard + parry), HIT (flinch / guard break), DEAD.
-## Health and stamina live in child components; hits arrive through the Hurtbox -> take_hit().
+## ATTACK (light combo / heavy / skill / drinking), BLOCK (guard + parry), HIT (flinch / guard
+## break), DEAD. Health and stamina live in child components; hits arrive through the Hurtbox ->
+## take_hit(). Numbers (health, stamina, damage, defence, attack speed) come from the
+## CharacterSheet in GameState.character, so levels, attributes and gear change them.
 class_name Player
 extends CharacterBody3D
 
@@ -41,7 +43,6 @@ const BLOCK_PASS_WEAPON := 0.3
 @export var guard_stamina_per_damage := 1.6
 
 @export_group("Combat")
-@export var base_damage := 14.0
 ## Blocking within this many seconds of raising the guard parries the hit.
 @export var parry_window := 0.2
 ## Total angle in front of the player that a block covers.
@@ -56,7 +57,14 @@ const BLOCK_PASS_WEAPON := 0.3
 @export var heavy_1h: AttackData
 @export var light_combo_2h: Array[AttackData] = []
 @export var heavy_2h: AttackData
+## Skill bar, in slot order (keys 1-4 / Square, Triangle, D-pad left, D-pad right).
+@export var skills: Array[SkillData] = []
+## Played while drinking a healing draught.
+@export var drink_attack: AttackData
 
+@export_group("Encumbrance")
+## Movement speed multiplier while carrying more than the carry capacity.
+@export var overburdened_speed := 0.75
 var state := State.GROUND
 var facing := Vector3.FORWARD            # flat direction the character model faces
 var is_sprinting := false
@@ -67,6 +75,14 @@ var lock_target: Enemy = null
 ## Index of the next light attack in the combo.
 var combo_index := 0
 var current_attack: AttackData
+## The character's progression and gear (GameState.character).
+var sheet: CharacterSheet
+## Seconds until each skill slot is ready again.
+var skill_cooldowns: Array[float] = []
+## Per-hit damage of the current attack (weapon damage x skill bonus).
+var _attack_damage := 0.0
+var _attack_speed := 1.0
+var _potion_cd := 0.0
 
 var _coyote := 0.0
 var _jump_buffered := 0.0
@@ -98,7 +114,14 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
 func _ready() -> void:
-	model.apply_options(GameState.appearance)
+	sheet = GameState.character
+	skill_cooldowns.resize(skills.size())
+	skill_cooldowns.fill(0.0)
+	_apply_sheet(true)
+	sheet.changed.connect(_apply_sheet)
+	sheet.equipment_changed.connect(_refresh_model)
+	_refresh_model()
+	EventBus.player_leveled_up.connect(_on_leveled_up)
 	EventBus.current_zone_changed.connect(_on_zone_changed)
 	hitbox.hit_landed.connect(_on_hit_landed)
 	health.died.connect(_on_died)
@@ -108,11 +131,30 @@ func _ready() -> void:
 # --- Queries -------------------------------------------------------------------------------
 
 func uses_greatsword() -> bool:
-	return GameState.appearance.get("weapon", "1h_sword") == "2h_sword"
+	return sheet.weapon_kind() == "2h_sword"
 
 
 func has_shield() -> bool:
-	return not uses_greatsword() and GameState.appearance.get("shield", "round") != "none"
+	return sheet.has_shield()
+
+
+## Push the sheet's derived stats into the components. `refill` fills health and stamina.
+func _apply_sheet(refill := false) -> void:
+	health.set_max(sheet.max_health(), refill)
+	stamina.max_stamina = sheet.max_stamina()
+	stamina.current = stamina.max_stamina if refill else minf(stamina.current, stamina.max_stamina)
+	stamina.regen_per_second = 32.0 * sheet.stamina_regen_multiplier()
+	stamina.changed.emit(stamina.current, stamina.max_stamina)
+
+
+func _refresh_model() -> void:
+	model.apply_options(sheet.appearance())
+	model.set_weapon_glow(sheet.weapon_glow())
+
+
+func _on_leveled_up(_level: int) -> void:
+	_apply_sheet(true)
+	model.flash(Color(1.0, 0.85, 0.4), 0.6)
 
 
 func is_dead() -> bool:
@@ -188,6 +230,9 @@ func _physics_process(delta: float) -> void:
 	_coyote = coyote_time if is_on_floor() else maxf(0.0, _coyote - delta)
 	_jump_buffered = maxf(0.0, _jump_buffered - delta)
 	_dodge_cd = maxf(0.0, _dodge_cd - delta)
+	_potion_cd = maxf(0.0, _potion_cd - delta)
+	for i in skill_cooldowns.size():
+		skill_cooldowns[i] = maxf(0.0, skill_cooldowns[i] - delta)
 	_land_t = maxf(0.0, _land_t - delta)
 	_block_anim_t = maxf(0.0, _block_anim_t - delta)
 	if _combo_t > 0.0:
@@ -236,12 +281,15 @@ func _locomotion(delta: float, wish: Vector3, amount: float) -> void:
 	var walking := Input.is_action_pressed("walk") or amount < 0.55
 	if _sprint_locked and stamina.ratio() > 0.3:
 		_sprint_locked = false
+	var heavy := sheet.is_overburdened()
 	is_sprinting = input_enabled and Input.is_action_pressed("sprint") and amount > 0.5 \
-			and state == State.GROUND and not _sprint_locked
+			and state == State.GROUND and not _sprint_locked and not heavy
 	var locked := lock_target != null and not is_sprinting
 	var speed := walk_speed if walking else (sprint_speed if is_sprinting else run_speed)
 	if locked:
 		speed = minf(speed, strafe_speed)
+	if heavy:
+		speed *= overburdened_speed
 	var target := wish.normalized() * speed * minf(1.0, amount / 0.55 if walking else 1.0)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var rate := (acceleration if target.length() > horizontal.length() else deceleration)
@@ -274,6 +322,10 @@ func _locomotion(delta: float, wish: Vector3, amount: float) -> void:
 		_start_attack(false, wish)
 	elif _pressed("attack_heavy"):
 		_start_attack(true, wish)
+	elif _pressed("use_potion"):
+		drink_potion()
+	elif _skill_pressed() >= 0:
+		use_skill(_skill_pressed(), wish)
 	elif input_enabled and Input.is_action_pressed("block") and is_on_floor():
 		_start_block()
 
@@ -289,7 +341,7 @@ func _slow_to_stop(delta: float, rate: float) -> void:
 func _try_dodge(wish: Vector3) -> bool:
 	if _dodge_cd > 0.0 or not is_on_floor():
 		return false
-	if not stamina.try_spend(dodge_stamina):
+	if not stamina.try_spend(dodge_stamina * (2.0 if sheet.is_overburdened() else 1.0)):
 		return false
 	_start_dodge(wish)
 	return true
@@ -342,18 +394,107 @@ func _start_attack(heavy: bool, wish: Vector3) -> bool:
 		return false
 	combo_index = 0 if heavy else (combo_index + 1) % combo.size()
 	_combo_t = 0.0
+	_begin_attack(data, sheet.damage(), wish)
+	return true
+
+
+## Play `data` as an attack. Stamina has already been paid by the caller.
+func _begin_attack(data: AttackData, damage: float, wish: Vector3) -> void:
 	is_sprinting = false
 	camera_rig.sprint_fov_kick = 0.0
 	state = State.ATTACK
 	current_attack = data
 	_attack_t = 0.0
 	_attack_len = maxf(model.clip_length(data.animation), 0.05)
+	_attack_speed = data.anim_speed * sheet.attack_speed()
+	_attack_damage = damage
 	_queued = ""
 	_hit_connected = false
-	_aim_attack(wish)
-	model.play_once(data.animation, 0.06, data.anim_speed)
-	hitbox.begin(self, data, base_damage)
-	return true
+	if data.tracking or data.damage_multiplier > 0.0:
+		_aim_attack(wish)
+	model.play_once(data.animation, 0.06, _attack_speed)
+	hitbox.begin(self, data, damage)
+
+
+# --- Skills and consumables ----------------------------------------------------------------
+
+## Index of the skill key pressed this frame, or -1.
+func _skill_pressed() -> int:
+	for i in mini(skills.size(), 4):
+		if _pressed("skill_%d" % (i + 1)):
+			return i
+	return -1
+
+
+## Why skill `index` cannot be used right now, or "" if it can.
+func skill_error(index: int) -> String:
+	if index < 0 or index >= skills.size() or skills[index] == null:
+		return "No skill in that slot."
+	var skill := skills[index]
+	if sheet.level < skill.unlock_level:
+		return "%s unlocks at level %d." % [skill.display_name, skill.unlock_level]
+	if skill_cooldowns[index] > 0.0:
+		return "%s is not ready (%.0f s)." % [skill.display_name, ceilf(skill_cooldowns[index])]
+	if skill.stamina_cost > 0.0 and stamina.is_empty():
+		return "Not enough stamina."
+	return ""
+
+
+## Use skill slot `index`. Returns "" on success or the reason it failed (also shown on the HUD).
+func use_skill(index: int, wish := Vector3.ZERO) -> String:
+	var err := skill_error(index)
+	if err == "" and not (state == State.GROUND or state == State.BLOCK):
+		err = "You can't do that right now."
+	if err != "":
+		EventBus.notice.emit(err, "warning")
+		return err
+	var skill := skills[index]
+	if skill.stamina_cost > 0.0 and not stamina.try_spend(skill.stamina_cost):
+		EventBus.notice.emit("Not enough stamina.", "warning")
+		return "Not enough stamina."
+	if state == State.BLOCK:
+		_end_block()
+	skill_cooldowns[index] = skill.cooldown
+	combo_index = 0
+	if skill.heal_fraction > 0.0:
+		health.heal(health.max_health * skill.heal_fraction)
+	if skill.stamina_fraction > 0.0:
+		stamina.current = minf(stamina.max_stamina, stamina.current + stamina.max_stamina * skill.stamina_fraction)
+		stamina.changed.emit(stamina.current, stamina.max_stamina)
+	var attack := skill.attack_for(sheet.weapon_kind())
+	if attack:
+		_begin_attack(attack, sheet.damage() * skill.damage_bonus, wish)
+	if skill.heal_fraction > 0.0 or skill.stamina_fraction > 0.0:
+		model.flash(skill.icon_colour, 0.5)
+	return ""
+
+
+## Drink a healing draught: the one in pack slot `index`, or the strongest one when -1.
+## Returns "" or the reason it failed (also shown on the HUD).
+func drink_potion(index := -1) -> String:
+	if index < 0:
+		index = sheet.best_potion_index()
+	var err := ""
+	if index < 0:
+		err = "You have no healing draughts."
+	elif sheet.inventory[index] == null or (sheet.inventory[index] as ItemInstance).item.heal_amount <= 0.0:
+		err = "That can't be drunk."
+	elif _potion_cd > 0.0 or not (state == State.GROUND or state == State.BLOCK):
+		err = "You can't drink right now."
+	elif health.current >= health.max_health:
+		err = "You are already at full health."
+	if err != "":
+		EventBus.notice.emit(err, "warning")
+		return err
+	var potion := sheet.remove_at(index, 1)
+	if state == State.BLOCK:
+		_end_block()
+	health.heal(potion.item.heal_amount)
+	_potion_cd = 1.0
+	if drink_attack:
+		_begin_attack(drink_attack, 0.0, Vector3.ZERO)
+	model.flash(Color(0.4, 1.0, 0.5), 0.4)
+	return ""
 
 
 ## Face the locked target, else the nearest enemy in the direction the player is pushing (soft
@@ -395,7 +536,7 @@ func _soft_target(look: Vector3) -> Enemy:
 func _attacking(delta: float, wish: Vector3) -> void:
 	var a := current_attack
 	_attack_t += delta
-	var k := _attack_t * a.anim_speed / _attack_len
+	var k := _attack_t * _attack_speed / _attack_len
 	if k > 0.1:
 		if _pressed("attack_light"):
 			_queued = "light"
@@ -410,10 +551,10 @@ func _attacking(delta: float, wish: Vector3) -> void:
 		facing = facing.slerp(want, 1.0 - exp(-10.0 * delta)).normalized()
 
 	# Step forward until the hit window closes; stop short of the target instead of pushing it.
-	var lunge_time := a.hit_end * _attack_len / a.anim_speed
+	var lunge_time := minf(a.hit_end, a.recovery_end) * _attack_len / _attack_speed
 	var close := is_instance_valid(_attack_target) and \
 			global_position.distance_to(_attack_target.global_position) < 1.5
-	if _attack_t < lunge_time and not close:
+	if _attack_t < lunge_time and not close and a.lunge_distance > 0.0:
 		var u := _attack_t / lunge_time
 		var speed := a.lunge_distance / lunge_time * 2.0 * (1.0 - u)
 		velocity.x = facing.x * speed
@@ -509,6 +650,7 @@ func take_hit(info: DamageInfo) -> void:
 		info.result = DamageInfo.Result.EVADED
 		_report(info)
 		return
+	info.amount *= sheet.damage_taken_multiplier()          # armour
 	var to_attacker := -info.direction
 	if is_instance_valid(info.source):
 		to_attacker = _flat_dir_to(info.source.global_position, to_attacker)

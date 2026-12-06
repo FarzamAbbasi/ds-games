@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "pinewood_buckler"
+display_name = "Pinewood Buckler"
+description = "Light, round and quick to raise."
+kind = 0
+slot = 2
+icon = "shield"
+icon_colour = Color(0.75, 0.55, 0.35, 1)
+weight = 2.0
+value = 8
+required_level = 1
+max_stack = 1
+model_key = "round"
+can_roll_rarity = false
+defense = 3.0

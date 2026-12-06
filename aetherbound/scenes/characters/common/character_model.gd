@@ -19,6 +19,8 @@ var _anim: AnimationPlayer
 var _meshes: Array[MeshInstance3D] = []
 var _flash_mat: StandardMaterial3D
 var _flash_tween: Tween
+## Overlay each mesh shows when not flashing (e.g. a rarity glow on the weapon).
+var _base_overlay := {}
 
 
 func _ready() -> void:
@@ -85,4 +87,14 @@ func flash(colour := Color(1, 1, 1), seconds := 0.18) -> void:
 
 func _clear_flash() -> void:
 	for m in _meshes:
-		m.material_overlay = null
+		m.material_overlay = _base_overlay.get(m)
+
+
+## Permanent overlay for one mesh (null removes it). Survives hit flashes.
+func set_base_overlay(mesh: MeshInstance3D, material: Material) -> void:
+	if material:
+		_base_overlay[mesh] = material
+	else:
+		_base_overlay.erase(mesh)
+	if _flash_tween == null or not _flash_tween.is_running():
+		mesh.material_overlay = material
