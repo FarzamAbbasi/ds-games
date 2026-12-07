@@ -41,6 +41,9 @@ var death_screen: DeathScreen
 var waystone_menu: WaystoneMenu
 ## Day / night and weather; only on outdoor floors (FloorData.outdoors).
 var atmosphere: Atmosphere
+## Multiplayer: other players in this scene, and the chat / party HUD (Milestone 9).
+var net_avatars: NetAvatars
+var social_hud: SocialHud
 ## Highest-priority zone the player is currently inside (null before the first physics frame).
 var current_zone: AreaZone
 
@@ -90,6 +93,14 @@ func _ready() -> void:
 	waystone_menu = (load(WAYSTONE_MENU_SCRIPT) as GDScript).new()
 	add_child(waystone_menu)
 	waystone_menu.bind(self)
+	social_hud = SocialHud.new()
+	social_hud.name = "SocialHud"
+	add_child(social_hud)
+	social_hud.bind(self, Net)
+	net_avatars = NetAvatars.new()
+	net_avatars.name = "NetAvatars"
+	add_child(net_avatars)
+	net_avatars.bind(self, Net)
 	if floor_data and floor_data.outdoors:
 		atmosphere = Atmosphere.new()
 		atmosphere.name = "Atmosphere"

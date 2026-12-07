@@ -124,6 +124,22 @@ func layered_upper() -> String:
 	return _layered_upper if is_layered() else ""
 
 
+## [clip, upper clip] playing now (the legs' clip while layered, else upper is ""). Multiplayer
+## sends it so other players' copies of this character play the same thing.
+func clip_state() -> Array[String]:
+	if is_layered():
+		return [String(_lower.animation), _layered_upper]
+	return [String(_anim.current_animation), ""]
+
+
+## Play what clip_state() returned on another machine. Unknown clips are ignored.
+func apply_clip_state(clip: String, upper: String) -> void:
+	if upper != "" and has_clip(clip) and has_clip(upper):
+		play_layered(clip, upper)
+	elif has_clip(clip):
+		play(clip, 0.15)
+
+
 func stop_layered() -> void:
 	if _tree == null or not _tree.active:
 		return

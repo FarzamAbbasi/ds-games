@@ -78,7 +78,7 @@ aetherbound/
 ├── project.godot              input map, autoloads, physics layers, rendering
 ├── autoload/                  global singletons (registered in project.godot)
 │   ├── event_bus.gd  settings.gd  item_database.gd  game_state.gd  scene_loader.gd  story_director.gd  save_manager.gd
-│   └── audio_manager.gd  effects.gd  input_hints.gd
+│   └── audio_manager.gd  effects.gd  input_hints.gd  net.gd
 ├── assets/                    imported third-party art (CC0 / OFL) and generated audio, never edited by hand
 │   ├── audio/{sfx,music,ambience}/  48 original .ogg files written by tools/make_audio.py
 │   ├── characters/kaykit/     Knight.glb (+ 70 animations), LICENSE.txt
@@ -108,6 +108,7 @@ aetherbound/
 ├── scripts/quest/             QuestObjective, QuestData, QuestLog
 ├── scripts/dialogue/          DialogueData, DialogueRunner, GameDialogueContext
 ├── scripts/story/             Cutscene (script parser), StoryEvent, LoreEntry
+├── scripts/net/               NetSession (multiplayer transport, roster, host checks, chat, parties)
 ├── shaders/                   terrain_stylized, grass_blades, water_stylized, cloud_sea
 ├── scenes/
 │   ├── characters/common/     character_model.gd (base: play / play_once / flash)
@@ -115,19 +116,21 @@ aetherbound/
 │   ├── characters/enemies/    enemy.tscn/.gd (generic AI), boss.tscn/.gd, skeleton/ (model scenes + skeleton_model.gd)
 │   ├── characters/player/     player.tscn/.gd, camera_rig.gd
 │   ├── characters/npcs/       npc.tscn/.gd (an Interactable), npc_model.gd, five npc_*_model.tscn
+│   ├── characters/remote/     remote_climber.gd (another player, drawn from network states)
 │   ├── menus/                 main_menu.tscn/.gd
 │   ├── ui/                    hud, compass, stat_bar, combat_overlay, action_bar, item_icon,
 │   │                          character_menu (+ journal), pause_menu, settings_panel, loading_screen,
-│   │                          dialogue_box, shop_menu, boss_bar, cutscene_player, death_screen, waystone_menu, aether_theme.tres
+│   │                          dialogue_box, shop_menu, boss_bar, cutscene_player, death_screen, waystone_menu, social_hud (chat, party),
+│   │                          multiplayer_panel, aether_theme.tres
 │   └── world/
 │       ├── common/            reusable world pieces: floor_base, island_terrain, prop_scatter,
 │       │                      grass_field, floating_island, area_zone, waystone, point_of_interest,
 │       │                      solid_props, enemy_spawner, loot_drop, interactable, aoe_telegraph,
-│       │                      atmosphere (day/night and weather)
+│       │                      atmosphere (day/night and weather), net_avatars (remote climbers)
 │       ├── interactables/     chest, gate, lever, scene_door, lore_stone, waystone_rest (built in code)
 │       ├── dungeon/           dungeon_builder.gd, crypt.tscn (the Hollow Crypt), keep_hall.tscn (Varkhal's arena)
 │       └── floors/            floor_001/floor_001.tscn, floor_002/floor_002.tscn (the Ironvein Highlands)
-├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test
+├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test, net_test
 ├── tools/                     make_audio.py (synthesises every sound), make_floor2.py (writes Floor 2's scene and data)
 └── docs/                      this file, MILESTONES.md
 ```
@@ -149,10 +152,11 @@ Planned folders (created when their milestone starts, not before):
 | `AudioManager` | autoload/audio_manager.gd | Music, SFX, Ambience and UI buses (volumes from Settings). Pooled 3D (24) and 2D (10) voices: `play(sound)`, `play_at(sound, pos)`, numbered variants (`hit_1`, `hit_2` …) picked at random. `play_music` / `play_ambience` cross-fade; floor music follows `FloorData.music_town` / `music_wild` by safe zone, and the boss theme follows `boss_engaged`. Rain loop via `set_weather_sound`. Every Button clicks. Plays nothing on the Dummy driver (headless), but still records `recent` for tests. |
 | `Effects` | autoload/effects.gd | Short CPUParticles3D bursts that free themselves: `sparks`, `dust`, `burst`, `level_up`, `rest_swirl`, `bone_dust`. Listens to EventBus for hits, level-ups and deaths. One generated soft-dot texture is shared by every effect. |
 | `InputHints` | autoload/input_hints.gd | Remembers the last input device (keyboard / xbox / playstation / nintendo) and gives `label(action)` (“E”, “A”, “Cross”, “LB” …). UIs re-label on `device_changed`. |
+| `Net` | autoload/net.gd | The game's `NetSession` (see section 10): `host_game(port)`, `join_game(address)`, `leave()`, the roster, chat and parties. Handles `--host` / `--join=` on the command line, leaves on the title screen, sends level changes, logs to the console. |
 | `StoryDirector` | autoload/story_director.gd | Loads every `StoryEvent` and `LoreEntry`. On `floor_entered` / `flag_changed` it queues eligible events (scene, required and blocking flags, not yet done), and plays each one once through the floor's `CutscenePlayer` when no dialogue, shop, menu, pause, load or death is in the way. Marks `story:<id>` before playing, so skipping can't replay it. `enabled = false` turns it off for tests. |
 
 Order matters: `GameState` references `SceneLoader` at call time only, so load order is not an issue.
-The order in project.godot is EventBus, Settings, ItemDB, GameState, SceneLoader, StoryDirector, SaveManager, AudioManager, Effects, InputHints. ItemDB must come
+The order in project.godot is EventBus, Settings, ItemDB, GameState, SceneLoader, StoryDirector, SaveManager, AudioManager, Effects, InputHints, Net. ItemDB must come
 before GameState, whose `_ready()` builds a default character from items.
 
 ---
@@ -352,6 +356,9 @@ Hud (CanvasLayer) hud.gd
 | EventBus combat and reward signals | `damage_dealt`, `player_leveled_up`, `enemy_killed`, `loot_picked_up`, quest signals | AudioManager (sounds), Effects (sparks, level-up, bone dust) |
 | InputHints | `device_changed(device)` | Hud, CutscenePlayer, DialogueBox, ShopMenu, CharacterMenu (re-label prompts) |
 | WaystoneRest | opens `FloorBase.waystone_menu` (WaystoneMenu) | WaystoneMenu: Rest, `travel(n)` → `GameState.enter_floor(n)` |
+| Net (NetSession) | `peer_state`, `roster_changed`, `peer_left`, `corrected`, `party_kill`, `status_changed` | NetAvatars (remote climbers, corrections, kill credit) |
+| Net (NetSession) | `chat_received`, `system_message`, `invited`, `party_changed` | SocialHud (chat, party frame), MultiplayerPanel |
+| EventBus | `enemy_killed` | NetAvatars → `Net.report_kill` (party credit) |
 | Buttons | `pressed` | connected in each menu's `_ready()`; AudioManager adds a click to each through `node_added` |
 
 To connect in the editor instead: select the node → **Node** dock → **Signals** → double-click the
@@ -558,24 +565,44 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
   v1 exists), and a hardcore "memorial" record.
 - **Tests** set `SaveManager.save_dir = "user://test_saves/"`.
 
-## 10. Multiplayer path (Milestone 9, designed now)
+## 10. Multiplayer (Milestone 9, built)
 
-- **Authority:**
-  - A dedicated authoritative server built from the same Godot project with a headless export.
-  - Clients send *commands* (move input, "use skill 3", "buy item 12"), never results.
-- **Prepare now:**
-  - The player controller reads input in one place (`_move_input()` and actions). That can be
-    swapped for a command stream.
-  - Damage, loot and quest state will live in plain-data components, not in UI nodes.
 - **Transport:**
-  - Godot high-level multiplayer (ENet) with `MultiplayerSynchronizer` for remote characters in
-    shared towns.
-  - Server-side validation of movement speed, cooldowns, inventory changes and trades.
-- **Accounts and persistence:**
+  - Godot high-level multiplayer over ENet (UDP, default port 24680, up to 8 players).
+  - Each `NetSession` owns its own `SceneMultiplayer` rooted at itself
+    (`SceneTree.set_multiplayer(mp, get_path())`). The game's session is the `Net` autoload, and
+    tests add more sessions to run a host and clients in one process.
+  - Object decoding is off.
+- **Authority:** a listen host (peer 1), who is also a player. Clients send *requests*; the host
+  decides and relays. Clients never message each other directly.
+
+  | Message | Host does |
+  |---|---|
+  | `_c_hello` {protocol, name, level, appearance} | refuses a wrong protocol or a full game; sanitises, makes the name unique, sends `_s_welcome`, broadcasts `_s_roster`, sends current states |
+  | `_c_state` [scene, pos, yaw, clip, upper, hp, dead, floor, teleport] at 12 Hz (unreliable, ordered) | checks types and finite numbers; refuses horizontal speed above 14 m/s (+1.5 m slack) unless it is a teleport or scene change and sends `_s_correct(last_pos)`; updates the roster scene; relays `_s_state` to players in the same scene |
+  | `_c_chat` (text, "say" / "party") | strips markup and control characters, cuts to 200 characters, allows 5 per 5 s, routes to everyone or the party |
+  | `_c_invite`, `_c_answer`, `_c_leave_party` | party rules: not already in one, at most 4, the lead passes on, a party of one disbands |
+  | `_c_kill` (enemy id) | forwards `_s_kill` to party members in the sender's scene |
+  | `_c_info` (level, appearance) | updates the roster |
+
+- **World side:**
+  - FloorBase adds `NetAvatars`, which sends the local state and builds a `RemoteClimber` for each
+    other player in the same `scene_key()`.
+  - `RemoteClimber` keeps a short buffer of states and draws 0.12 s behind, interpolating position
+    and yaw. A jump of more than 8 m snaps.
+  - Animations come from `CharacterModel.clip_state()` / `apply_clip_state()`.
+  - `SocialHud` holds the chat box, the party frame and the status line. `MultiplayerPanel` is in
+    the pause menu.
+- **Not shared (yet):** enemies, loot, bosses, doors and quests run in each player's own game. A
+  party shares kill credit only. Saves stay local.
+- **Planned next:**
+  - Host-simulated enemies synchronised to clients, so climbers fight the same skeleton.
+  - A dedicated headless server export.
+  - Wall and terrain checks on movement.
+- **Accounts and persistence (designed, not built):**
   - A separate small web service with a database for accounts, characters, guilds and friends.
   - The game server talks to it; clients never touch the database.
-- **Parties, guilds, chat, trading:** server-owned systems with their own EventBus-style message
-  types, added only after the single-player game is complete.
+  - Guilds and trading would be server-owned systems on top of it.
 
 ## 11. Performance strategy
 
@@ -605,7 +632,7 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
 | 6 | Story | ✅ Data-driven story events and cutscenes (camera rails, letterbox, titles, subtitles, skip), a conversation camera, six lore stones in the journal, Floor 1's five story beats |
 | 7 | Save + death | ✅ Three JSON slots with backups, autosave, Waystone rest, Continue and Load Game, a death screen with choices, hardcore mode |
 | 8 | Expansion | ✅ Original synthesised sound, music and ambience with volume settings, particle effects, day/night, weather, device-aware prompts, Floor 2 (Ironvein Highlands: two enemy variants, NPCs, a smith, three quests, lore), Waystone travel. Floors 3–5 and a Floor 2 boss are not built yet. |
-| 9 | Multiplayer | Prototype authoritative server, shared town, parties, then guilds and trading |
+| 9 | Multiplayer | ✅ ENet host/join (pause menu or command line), host-checked roster, movement and chat, remote climbers with interpolation, chat with party channel and commands, parties with a HUD frame and shared kill credit. Shared enemies, accounts, guilds and trading are designed, not built. |
 
 ---
 

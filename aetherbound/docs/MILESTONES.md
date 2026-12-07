@@ -1166,13 +1166,137 @@ Manual walkthrough:
 
 ---
 
-## ⏭ Milestone 9 – Multiplayer path (next)
-- **Networking layer:** a Godot high-level multiplayer (ENet) prototype. One authoritative host
-  (a headless server or a listen host), and clients sending input commands rather than results.
-- **Shared town:** remote climbers appear in Dawnhollow with synchronised position, animation and
-  names. Join and leave notices.
-- **Party:** invite and accept, a party frame on the HUD, shared quest kills, and simple chat.
-- **Tests:** a loopback test that starts a server and two clients in one process and checks that
-  joining, movement sync, chat and the party all work.
-- **Not in scope:** accounts, guilds, trading and persistence on a server. They are designed in
-  ARCHITECTURE §10 but need a hosted backend.
+## ✅ Milestone 9 – Multiplayer path (complete)
+
+### Completed features
+- **Host or join:**
+  - Pause → Multiplayer hosts a game on a UDP port (24680 by default), or joins one by address.
+    It uses Godot's high-level multiplayer over ENet.
+  - Up to 8 climbers. The host plays too.
+  - For quick tests: `godot --path . -- --host[=PORT]` and `-- --join=ADDRESS[:PORT]` connect as
+    soon as the first floor loads.
+  - Going back to the title leaves the game.
+- **The host is in charge:**
+  - **Joining:** clients send a hello. The host checks the protocol version and the player limit,
+    makes names unique ("Ana (2)"), and sanitises names, levels and looks.
+  - **Movement:** a state that moves faster than a climber can run is refused, and the client is
+    corrected back to its last good spot. A respawn, load or scene change is marked as a
+    teleport, so it passes the check.
+  - **Bad messages** (wrong types, junk, NaN positions) are dropped.
+  - **Routing:** every message to another player goes through the host. Clients never talk to
+    each other directly.
+- **Other climbers in your world:**
+  - Anyone in the same scene appears as their own knight, with their helmet, cape, shield and
+    weapon, and a nameplate showing name and level.
+  - They are interpolated 0.12 s behind the network, so they move smoothly at 12 updates a
+    second.
+  - They play the same animations, including the layered walk-and-guard.
+  - Party members' nameplates are green and show through walls.
+  - They disappear when they change scene or leave.
+- **Chat:**
+  - Press Enter to type, Enter to send and Esc to cancel. The player stands still while typing,
+    and story events wait.
+  - Channels: everyone, or `/p` for the party.
+  - Commands: `/invite <name>`, `/accept`, `/decline`, `/leave`, `/who` and `/help`.
+  - The host strips markup, cuts messages to 200 characters, and allows 5 messages per 5 seconds.
+  - Joins, leaves and party news appear in the chat.
+- **Parties:**
+  - Invite from chat or from the Multiplayer panel's player list. Accept or decline in chat or
+    with the panel's buttons. Up to 4 members.
+  - The leader is marked with ★. The lead passes on if the leader leaves, and a party of one
+    disbands.
+  - The HUD party frame shows each member's name, level, health and where they are (here, or
+    which floor).
+  - **Shared quest kills:** a party member's kill in your scene counts for your kill quests, with a
+    notice.
+- **HUD status** (top right): Hosting / Online and the number of climbers.
+
+### Files
+- **New:**
+  - `scripts/net/net_session.gd`: NetSession (transport, roster, host checks, chat, parties)
+  - `autoload/net.gd`: the game's session, the command-line flags, logging, level updates
+  - `scenes/characters/remote/remote_climber.gd`
+  - `scenes/world/common/net_avatars.gd`
+  - `scenes/ui/social_hud.gd` (chat, party frame, status)
+  - `scenes/ui/multiplayer_panel.gd`
+  - `tests/net_test.{gd,tscn}`
+- **Modified:**
+  - `project.godot`: the Net autoload and the `chat` action (Enter)
+  - `floor_base.gd`: adds NetAvatars and SocialHud
+  - `pause_menu.gd`: the Multiplayer button and panel
+  - `character_model.gd`: `clip_state()` / `apply_clip_state()`
+  - `story_director.gd`: waits while the player types
+  - `hud.tscn`: the controls panel lists Chat
+  - README: controls
+
+### How to run
+- **On one PC (two windows):**
+  ```bash
+  godot --path . -- --host
+  godot --path . -- --join=127.0.0.1
+  ```
+  Then pick Continue or New Climber in each window. Use different save slots, or two
+  climbers.
+- **Across a network:** one player picks Pause → Multiplayer → Host a game. The others type the
+  host's LAN address and press Join. Over the internet, the host forwards UDP port 24680.
+
+### How to test
+```bash
+godot --headless --path . res://tests/net_test.tscn        # 107 checks (windowed: -- --shots=DIR for 5 screenshots)
+godot --headless --path . res://tests/expansion_test.tscn  # 99
+godot --headless --path . res://tests/save_test.tscn       # 91
+godot --headless --path . res://tests/story_test.tscn      # 56
+godot --headless --path . res://tests/boss_test.tscn       # 73
+godot --headless --path . res://tests/world_test.tscn      # 122
+godot --headless --path . res://tests/rpg_test.tscn        # 131
+godot --headless --path . res://tests/combat_test.tscn     # 65
+godot --headless --path . res://tests/smoke_test.tscn      # 28
+godot --headless --path . res://tests/flow_test.tscn       # 9
+```
+- **Setup:** the net test hosts on the loopback address while Floor 1 runs. Two more NetSession
+  nodes join as clients "Bram" and "Cora" over real UDP sockets in the same process.
+- **What it covers:**
+  - Hosting from the pause menu, joining, the roster, name clashes, version refusal and junk
+    messages.
+  - Remote climbers appear only in the same scene, with name, level, looks and animation. Their
+    movement is smooth, and they disappear when they change scene.
+  - The speed check, corrections, teleports and NaN positions.
+  - Chat: markup, length and rate limits, and the chat box keys and commands.
+  - Parties from chat and from the panel: party chat privacy, shared kill credit (same scene
+    only), leaving and disbanding.
+  - A client leaving, the host stopping, and returning to the title.
+- **Also checked by hand:** two separate headless game processes, one with `--host` and one with
+  `--join`. The client joined, both logged it, and the host logged the client leaving.
+
+### Test results (2026-12-07)
+- **Headless:** net 107/107, expansion 99/99, save 91/91, story 56/56, boss 73/73, world 122/122,
+  rpg 131/131, combat 65/65, smoke 28/28, flow 9/9. That is 781 checks, with no script errors
+  and no leaks at exit.
+- **Windowed** (Intel iGPU, about 17 fps): the net test passes. The panel, remote climbers, chat,
+  party frame and invite screenshots were reviewed. That review led to three fixes:
+  - nameplates were shrunk to the NPC size
+  - "Floor 0" became "arriving"
+  - two test timings were fixed for slow frame rates
+
+### Known issues / limitations
+- **Each game runs its own enemies, loot and bosses.** Climbers see each other, chat, party and
+  share kill credit, but they don't fight the same skeleton. Shared, host-simulated enemies are
+  the next step.
+- **No player-versus-player and no collision between climbers.** Remote climbers are visual only.
+- **Saves stay local:** each climber keeps their own progress. There are no accounts, guilds,
+  trading or server-side persistence. They are designed in ARCHITECTURE §10 but need a hosted
+  backend.
+- **Movement is trusted within the speed limit:** the host checks speed, not walls or terrain.
+- **No NAT traversal or lobby browser.** You join by address.
+- **Controller players can read chat but can't type** (no on-screen keyboard). Invites can be
+  answered from the Multiplayer panel with a controller.
+
+---
+
+## Beyond Milestone 9
+All nine planned milestones are built. Natural next steps:
+- **Shared enemies and bosses,** simulated by the host and synchronised to clients.
+- **Floors 3–5,** using `tools/make_floor2.py` as the pattern, and a Floor 2 boss to open the
+  Second Gate.
+- **Button icons** instead of text prompts. **Hardcore memorial graves.**
+- **A dedicated headless server build,** with an account and persistence service (ARCHITECTURE §10).

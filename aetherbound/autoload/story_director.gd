@@ -102,6 +102,8 @@ func is_blocked(f: FloorBase) -> bool:
 		return true
 	if f.waystone_menu and f.waystone_menu.is_open():
 		return true
+	if f.social_hud and f.social_hud.is_typing():
+		return true
 	return f.cutscene_player == null or f.cutscene_player.is_playing()
 
 

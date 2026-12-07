@@ -11,6 +11,9 @@ extends CanvasLayer
 @onready var _menu: Control = %MenuPanel
 @onready var _settings: SettingsPanel = %SettingsPanel
 
+var multiplayer_button: Button
+var multiplayer_panel: MultiplayerPanel
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -20,6 +23,20 @@ func _ready() -> void:
 	_title_button.pressed.connect(_to_title)
 	_quit.pressed.connect(func() -> void: SaveManager.save_and_quit())
 	_settings.closed.connect(_on_settings_closed)
+	# Multiplayer (Milestone 9): a button under Settings and its panel.
+	multiplayer_button = Button.new()
+	multiplayer_button.name = "MultiplayerButton"
+	multiplayer_button.text = "Multiplayer"
+	multiplayer_button.custom_minimum_size = _settings_button.custom_minimum_size
+	_settings_button.add_sibling(multiplayer_button)
+	multiplayer_button.pressed.connect(_open_multiplayer)
+	_menu.offset_top -= 30
+	_menu.offset_bottom += 30
+	multiplayer_panel = MultiplayerPanel.new()
+	multiplayer_panel.name = "MultiplayerPanel"
+	_root.add_child(multiplayer_panel)
+	multiplayer_panel.bind(Net)
+	multiplayer_panel.closed.connect(_on_multiplayer_closed)
 
 
 func is_open() -> bool:
@@ -29,6 +46,8 @@ func is_open() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause") or SceneLoader.is_loading():
 		return
+	if multiplayer_panel.visible:
+		return   # the panel closes itself
 	get_viewport().set_input_as_handled()
 	if is_open():
 		close()
@@ -41,6 +60,7 @@ func open() -> void:
 	_root.visible = true
 	_menu.visible = true
 	_settings.visible = false
+	multiplayer_panel.visible = false
 	var minutes := int(GameState.play_time / 60.0)
 	_info.text = "%s%s  ·  Floor %d  ·  Played %dh %02dm\n%s" % [GameState.character_name,
 			"  ·  Hardcore" if GameState.hardcore else "", GameState.current_floor, minutes / 60, minutes % 60,
@@ -61,6 +81,16 @@ func close() -> void:
 func _open_settings() -> void:
 	_menu.visible = false
 	_settings.open()
+
+
+func _open_multiplayer() -> void:
+	_menu.visible = false
+	multiplayer_panel.open()
+
+
+func _on_multiplayer_closed() -> void:
+	_menu.visible = true
+	multiplayer_button.grab_focus()
 
 
 func _on_settings_closed() -> void:

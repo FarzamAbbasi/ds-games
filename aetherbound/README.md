@@ -4,7 +4,7 @@ A 3D fantasy MMORPG-inspired survival adventure, built with **Godot 4.7** and GD
 players are trapped inside a virtual world of one hundred floating floors, and the only way out is up.
 
 **Status:** Milestones 1 (Foundation), 2 (Combat), 3 (RPG systems), 4 (World), 5 (Boss),
-6 (Story), 7 (Save + death) and 8 (Polish, audio and expansion) are complete.
+6 (Story), 7 (Save + death), 8 (Polish, audio and expansion) and 9 (Multiplayer) are complete.
 That covers the title screen, character creation, the Floor 1 world, third-person movement and
 camera, melee combat (combos, heavies, block/parry, dodge, stamina, lock-on), two skeleton enemy
 types with AI, XP and levels, attributes, a 40-slot pack with weight, equipment shown on the
@@ -19,7 +19,8 @@ added saving: three slots, autosave, resting at Waystones, Continue and Load Gam
 screen, a death screen with choices, and a one-life hardcore mode. Milestone 8 added sound, music and ambience with volume
 settings, particle effects, a day and night cycle, weather, controller-aware button prompts,
 Floor 2 (the Ironvein Highlands: new enemies, NPCs, a smith, three quests) and travel between
-floors by Waystone. There is also a character menu, HUD, pause menu, settings and automated tests.
+floors by Waystone. Milestone 9 added multiplayer: host or join a game, see other climbers in
+your world, chat, and form parties that share quest kill credit. There is also a character menu, HUD, pause menu, settings and automated tests.
 See [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Run
@@ -28,6 +29,14 @@ godot --path . --import    # first run only
 godot --path .
 ```
 Needs Godot 4.4 or newer (developed and tested on 4.7.2 stable).
+
+## Multiplayer
+Pause → Multiplayer → **Host a game**, and others **Join** your address (UDP port 24680; forward it
+for play over the internet). On one PC, try two windows:
+```bash
+godot --path . -- --host
+godot --path . -- --join=127.0.0.1
+```
 
 ## Controls
 | | Keyboard / mouse | Controller |
@@ -49,7 +58,8 @@ Needs Godot 4.4 or newer (developed and tested on 4.7.2 stable).
 | Menu tabs: Character / Journal | Q / E | L1 / R1 |
 | Shop: buy or sell the selected item | double- or right-click | Cross |
 | Cutscene: next line / skip | E, Space / Esc | Cross / Circle |
-| Pause | Esc | Options |
+| Pause (and Multiplayer: host, join, invite) | Esc | Options |
+| Chat (online): type, Enter to send, Esc to cancel; `/p` party, `/invite`, `/accept`, `/who`, `/help` | Enter | |
 | Help / FPS / Fullscreen | F1 / F3 / F11 | |
 
 ## Tests
@@ -63,6 +73,7 @@ godot --path . res://tests/boss_test.tscn    # Warden's Keep and the Varkhal fig
 godot --path . res://tests/story_test.tscn   # story events, cutscenes, conversation camera, lore
 godot --path . res://tests/save_test.tscn    # save slots, autosave, loading, death screen, hardcore
 godot --path . res://tests/expansion_test.tscn  # audio, effects, day/night, weather, prompts, Floor 2, travel
+godot --path . res://tests/net_test.tscn     # multiplayer: hosting, joining, remote climbers, chat, parties
 # add --headless before --path to run without a window
 # tests save to user://test_saves/, never to your real saves
 ```
