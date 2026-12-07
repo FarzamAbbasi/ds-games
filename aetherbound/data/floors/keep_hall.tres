@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 1
+display_name = "Hall of the First Gate"
+subtitle = "Warden's Keep"
+scene_path = "res://scenes/world/dungeon/keep_hall.tscn"
+recommended_level = 6
+music_town = "dungeon"
+music_wild = "dungeon"
+ambience = "dungeon"
+footsteps = "stone"
+loading_tips = PackedStringArray("Red circles on the ground are coming. Roll out of them: they can't be blocked.", "Varkhal grows faster each time his bones crack. Save a draught for the last stand.", "A well-timed block against his axe staggers even the Warden.", "Fight too long and the Warden's patience runs out.")

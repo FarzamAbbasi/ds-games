@@ -12,6 +12,8 @@ func check(ok: bool, what: String) -> void:
 
 
 func _ready() -> void:
+	StoryDirector.enabled = false          # cutscenes have their own test (story_test)
+	SaveManager.save_dir = "user://test_saves/"   # never touch real saves
 	# Stay alive across scene changes: SceneLoader replaces current_scene, and this node is not it.
 	get_tree().current_scene = null
 	await _run()

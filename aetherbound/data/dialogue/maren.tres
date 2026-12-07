@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "maren"
+lines = "== start
+[quest_ready:the_first_gate] -> gate_turn_in
+[quest_done:the_first_gate] -> after_gate
+[quest_ready:first_steps] -> turn_in
+[quest_active:first_steps] -> waiting
+[quest_available:first_steps] -> offer
+Maren: The stone hums a little louder when you're near, $name. It likes you.
+-> menu
+== menu
+* Where are we, exactly? -> where
+* What is the Waystone? -> stone
+* Farewell. -> end
+== offer
+Maren: You're the one who woke at the Waystone this morning. I'm Maren. I keep the stone, and the stone keeps us.
+Maren: Forty thousand of us came into the Spire on the same night, and the way out closed behind us. Dawnhollow is where the lost ones gather.
+* What happens now? -> offer2
+* I can manage on my own. -> end
+== offer2
+Maren: Now you learn to stay alive. Orrin at the market sells what you'll need. Captain Brannoc at the north gate knows what's out there.
+Maren: Speak with both of them, then come back to me.
+* I'll go. -> end {start_quest:first_steps}
+* Later. -> end
+== waiting
+Maren: Orrin at the market, Brannoc at the north gate. The Spire is patient. Don't make me be.
+== turn_in
+Maren: Good. Now you know where to buy a draught and whom to ask about the road.
+{complete_quest:first_steps}
+Maren: Take these. Brannoc will have work for a sword arm, and the stone will catch you if you fall.
+== where
+Maren: Floor One, the Verdant Reach. Ninety-nine more hang above us, and every one has a gate that something guards.
+Maren: This floor's gate is in Warden's Keep, on the north ridge. No one has opened it yet.
+-> menu
+== gate_turn_in
+Maren: The stone sang at dawn. Everyone in Dawnhollow heard it. Varkhal is gone, and the stair to Floor Two is open.
+{complete_quest:the_first_gate}
+Maren: Forty thousand of us, and you were the one who opened the first gate. Wear this. The next warden should know your name.
+== after_gate
+Maren: Floor Two waits above us, $name. Rest at the Waystone and it will carry you up, and bring you home again.
+Maren: When the others are ready to climb, they'll look to you.
+-> menu
+== stone
+Maren: Every town has one. Step out of the world and the stone pulls you back. Fall, and it catches you. It's the only kindness the Spire shows.
+-> menu
+"

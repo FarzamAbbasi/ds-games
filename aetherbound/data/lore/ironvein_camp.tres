@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "ironvein_camp"
+title = "The Camp Ledger Post"
+location = "Ironvein Camp"
+floor_number = 2
+text = "A post at the edge of camp, nailed thick with slates. Each slate is a name, a date and a direction: QUARRY, PASS, TARN.
+
+Most have a second line, added later in a different hand. RETURNED. A few don't."

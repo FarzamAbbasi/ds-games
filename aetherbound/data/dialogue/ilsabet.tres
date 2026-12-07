@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "ilsabet"
+lines = "== start
+[quest_ready:chapel_bones] -> turn_in
+[quest_active:chapel_bones] -> waiting
+[quest_available:chapel_bones] -> offer
+[quest_locked:chapel_bones] Ilsabet: Come back when you've seen a little more of the road, climber. When you've grown a little stronger.
+Ilsabet: Light keep you.
+== offer
+Ilsabet: The dead outside our walls were people once. Their bones still carry a little of who they were.
+Ilsabet: Bring me six bone shards and three measures of grave dust. I grind them into the chapel's wards, and the wards keep the town quiet at night.
+* I'll gather them. -> end {start_quest:chapel_bones}
+* Not now. -> end
+== waiting
+Ilsabet: Six shards and three measures of dust. The Thralls carry both.
+== turn_in
+Ilsabet: These will do. Thank you, $name.
+{complete_quest:chapel_bones}
+Ilsabet: Draughts from the chapel stores, and a charm. It remembers a little warmth.
+"

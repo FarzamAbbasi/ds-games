@@ -24,6 +24,8 @@ var _level_events: Array[int] = []
 
 
 func _ready() -> void:
+	StoryDirector.enabled = false          # cutscenes have their own test (story_test)
+	SaveManager.save_dir = "user://test_saves/"   # never touch real saves
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			_shots = a.trim_prefix("--shots=")
@@ -542,6 +544,8 @@ func _world_tests() -> void:
 	sheet.xp = 100
 	_p.health.damage(_p.health.current + 1.0)
 	await wait(_floor.defeat_respawn_delay + 0.6)
+	_floor.death_screen.choose("here")
+	await frames(2)
 	check(not _p.is_dead(), "the player wakes at the Waystone")
 	check(sheet.xp == 90, "defeat costs 10%% of current XP (%d)" % sheet.xp)
 	check(_notices.has("Lost 10 XP."), "and says how much")

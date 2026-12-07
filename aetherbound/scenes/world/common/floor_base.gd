@@ -1,5 +1,6 @@
-## Root script for every floor scene. Spawns the player at the floor's Waystone, adds the HUD,
-## pause menu and character menu, tracks which zone the player is in, catches players who fall
+## Root script for every floor scene (and dungeon). Spawns the player at the floor's Waystone (or
+## at the SceneDoor they travelled through), adds the HUD, pause menu, character menu, dialogue
+## box and shop menu, tracks which zone the player is in, catches players who fall
 ## off the island, brings defeated players back (with a small XP penalty) and hands out kill
 ## rewards: XP, loot and gold dropped as LootDrops. Floor-specific logic goes in a script that
 ## extends this one (override _ready() and call super()).
@@ -12,13 +13,19 @@ const PLAYER_SCENE := "res://scenes/characters/player/player.tscn"
 const HUD_SCENE := "res://scenes/ui/hud.tscn"
 const PAUSE_SCENE := "res://scenes/ui/pause_menu.tscn"
 const CHARACTER_MENU_SCENE := "res://scenes/ui/character_menu.tscn"
+const DIALOGUE_BOX_SCRIPT := "res://scenes/ui/dialogue_box.gd"
+const SHOP_MENU_SCRIPT := "res://scenes/ui/shop_menu.gd"
+const CUTSCENE_PLAYER_SCRIPT := "res://scenes/ui/cutscene_player.gd"
+const DEATH_SCREEN_SCRIPT := "res://scenes/ui/death_screen.gd"
+const WAYSTONE_MENU_SCRIPT := "res://scenes/ui/waystone_menu.gd"
 
 @export var floor_data: FloorData
-## Waystone the player arrives at and respawns at.
+## Waystone the player arrives at and respawns at. Without one (dungeons), the first node in
+## group "respawn" is used (DungeonBuilder puts its entrance there).
 @export var spawn_waystone: Waystone
 ## Falling below this height counts as falling off the floor.
 @export var kill_height := -45.0
-## Seconds between being defeated and waking up at the Waystone.
+## Seconds between being defeated and the death screen offering its choices.
 @export var defeat_respawn_delay := 4.0
 ## Fraction of the progress toward the next level lost on defeat (normal mode).
 @export var defeat_xp_penalty := 0.1
@@ -27,14 +34,25 @@ var player: Player
 var hud: Hud
 var pause_menu: PauseMenu
 var character_menu: CharacterMenu
+var dialogue_box: DialogueBox
+var shop_menu: ShopMenu
+var cutscene_player: CutscenePlayer
+var death_screen: DeathScreen
+var waystone_menu: WaystoneMenu
+## Day / night and weather; only on outdoor floors (FloorData.outdoors).
+var atmosphere: Atmosphere
 ## Highest-priority zone the player is currently inside (null before the first physics frame).
 var current_zone: AreaZone
 
 var _zones: Array[AreaZone] = []
+## Last place the player stood on solid ground, alive and outside any cutscene (saves use it).
+var _safe_pos := Vector3.ZERO
+var _has_safe := false
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	add_to_group("floor_base")
 	EventBus.zone_entered.connect(_on_zone_entered)
 	EventBus.zone_exited.connect(_on_zone_exited)
 	EventBus.player_died.connect(_on_player_died)
@@ -42,8 +60,11 @@ func _ready() -> void:
 	GameState.character.leveled_up.connect(_on_leveled_up)
 	_rng.randomize()
 	player = (load(PLAYER_SCENE) as PackedScene).instantiate()
+	if floor_data:
+		player.footstep_surface = floor_data.footsteps
 	add_child(player)
-	respawn_player()
+	if not _arrive():
+		respawn_player()
 	hud = (load(HUD_SCENE) as PackedScene).instantiate()
 	add_child(hud)
 	hud.bind(self)
@@ -53,6 +74,27 @@ func _ready() -> void:
 	character_menu = (load(CHARACTER_MENU_SCENE) as PackedScene).instantiate()
 	add_child(character_menu)
 	character_menu.bind(self)
+	dialogue_box = (load(DIALOGUE_BOX_SCRIPT) as GDScript).new()
+	add_child(dialogue_box)
+	dialogue_box.bind(self)
+	shop_menu = (load(SHOP_MENU_SCRIPT) as GDScript).new()
+	add_child(shop_menu)
+	shop_menu.bind(self)
+	cutscene_player = (load(CUTSCENE_PLAYER_SCRIPT) as GDScript).new()
+	add_child(cutscene_player)
+	cutscene_player.bind(self)
+	death_screen = (load(DEATH_SCREEN_SCRIPT) as GDScript).new()
+	add_child(death_screen)
+	death_screen.bind(self)
+	EventBus.death_choice_made.connect(_on_death_choice)
+	waystone_menu = (load(WAYSTONE_MENU_SCRIPT) as GDScript).new()
+	add_child(waystone_menu)
+	waystone_menu.bind(self)
+	if floor_data and floor_data.outdoors:
+		atmosphere = Atmosphere.new()
+		atmosphere.name = "Atmosphere"
+		add_child(atmosphere)
+		atmosphere.bind(self)
 	GameState.in_game = true
 	if floor_data:
 		GameState.current_floor = floor_data.floor_number
@@ -68,27 +110,115 @@ func _exit_tree() -> void:
 		GameState.character.leveled_up.disconnect(_on_leveled_up)
 
 
+## This scene's name for world flags and story events ("floor_001", "crypt", ...).
+func scene_key() -> String:
+	return scene_file_path.get_file().get_basename() if scene_file_path != "" else String(name)
+
+
 func respawn_player() -> void:
-	var where := spawn_waystone.spawn_point.global_transform if spawn_waystone else Transform3D(Basis(), Vector3.UP * 20.0)
-	player.teleport_to(where)
+	player.teleport_to(respawn_transform())
+
+
+func respawn_transform() -> Transform3D:
+	if spawn_waystone:
+		return spawn_waystone.spawn_point.global_transform
+	var door := get_tree().get_first_node_in_group("respawn") as SceneDoor
+	if door and is_ancestor_of(door):
+		return door.arrival.global_transform
+	return Transform3D(Basis(), Vector3.UP * 20.0)
+
+
+## Coming through a SceneDoor: appear at the door whose arrival_id matches. Loading a save:
+## appear exactly where it was made. False if neither applies.
+func _arrive() -> bool:
+	if GameState.pending_transform is Transform3D:
+		var xf: Transform3D = GameState.pending_transform
+		GameState.pending_transform = null
+		GameState.pending_arrival = ""
+		player.teleport_to(xf)
+		return true
+	var id := GameState.pending_arrival
+	GameState.pending_arrival = ""
+	if id == "":
+		return false
+	for n in get_tree().get_nodes_in_group("arrival"):
+		var door := n as SceneDoor
+		if door and door.arrival_id == id and is_ancestor_of(door):
+			player.teleport_to(door.arrival.global_transform)
+			return true
+	push_warning("No SceneDoor with arrival_id %s" % id)
+	return false
 
 
 func _physics_process(_delta: float) -> void:
-	if player and player.global_position.y < kill_height:
+	if player == null:
+		return
+	if player.global_position.y < kill_height:
 		respawn_player()
 		EventBus.player_respawned.emit("fell")
+	elif player.is_on_floor() and not player.is_dead() and not player.cinematic:
+		_safe_pos = player.global_position
+		_has_safe = true
 
 
+## Where a save made now should put the player back: their last footing, or the respawn point.
+func safe_transform() -> Transform3D:
+	if _has_safe and not player.is_dead():
+		# A transform that looks down the player's facing (-Z forward, as teleport_to expects).
+		var f := player.facing if player.facing.length() > 0.01 else Vector3.FORWARD
+		return Transform3D(Basis.looking_at(f, Vector3.UP), _safe_pos + Vector3.UP * 0.1)
+	return respawn_transform()
+
+
+## Name of where the player is, for save slots: the current zone, else the scene's title.
+func place_name() -> String:
+	if current_zone and current_zone.zone_name != "":
+		return current_zone.zone_name
+	return floor_data.display_name if floor_data else String(name)
+
+
+## What the player wakes at after "Rise here": the Waystone's name or the dungeon entrance.
+func respawn_name() -> String:
+	if spawn_waystone:
+		return spawn_waystone.waystone_name
+	return "the entrance"
+
+
+## Whether this scene is a side area (dungeon) of its floor rather than the floor itself.
+func is_side_area() -> bool:
+	var main := GameState.floor_data(GameState.current_floor)
+	return main != null and main.scene_path != scene_file_path and spawn_waystone == null
+
+
+## Defeat. Normal mode: lose part of the progress to the next level now (so quitting can't dodge
+## it); the death screen then offers where to wake. Hardcore: the save is already gone
+## (SaveManager), and the death screen only offers the title.
 func _on_player_died() -> void:
-	await get_tree().create_timer(defeat_respawn_delay, false).timeout
-	if not is_instance_valid(player):
-		return
-	player.revive()
-	respawn_player()
-	var lost := GameState.character.lose_xp_fraction(defeat_xp_penalty)
-	EventBus.player_respawned.emit("defeated")
-	if lost > 0:
-		EventBus.notice.emit("Lost %d XP." % lost, "warning")
+	var lost := 0
+	if not GameState.hardcore:
+		lost = GameState.character.lose_xp_fraction(defeat_xp_penalty)
+		if lost > 0:
+			EventBus.notice.emit("Lost %d XP." % lost, "warning")
+	death_screen.show_death(lost, player.last_hit_by, defeat_respawn_delay)
+
+
+func _on_death_choice(choice: String) -> void:
+	match choice:
+		"here":
+			player.revive()
+			respawn_player()
+			EventBus.player_respawned.emit("defeated")
+		"town":
+			player.revive()
+			var main := GameState.floor_data(GameState.current_floor)
+			GameState.travel(main.scene_path, main, "")
+		"load":
+			if not SaveManager.load_game(SaveManager.current_slot):
+				player.revive()
+				respawn_player()
+				EventBus.player_respawned.emit("defeated")
+		"title":
+			GameState.return_to_title()
 
 
 # --- Rewards -------------------------------------------------------------------------------

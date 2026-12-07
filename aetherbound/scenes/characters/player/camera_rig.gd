@@ -37,6 +37,9 @@ var _switch_accum := 0.0
 var _switch_cooldown := 0.0
 var _recenter_yaw := NAN
 var _shoulder := 0.0
+## During a conversation: the point (an NPC's face) the camera frames past the player's shoulder.
+var talk_point := Vector3.INF
+var _distance_before_talk := 5.0
 
 @onready var _arm: SpringArm3D = $SpringArm3D
 @onready var _camera: Camera3D = $SpringArm3D/Camera3D
@@ -134,7 +137,9 @@ func _orbit(d_yaw: float, d_pitch: float) -> void:
 func _process(delta: float) -> void:
 	_switch_cooldown = maxf(0.0, _switch_cooldown - delta)
 	var stick := Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down")
-	if lock_target and is_instance_valid(lock_target):
+	if talk_point != Vector3.INF:
+		_follow_point(talk_point, delta, 0.25)
+	elif lock_target and is_instance_valid(lock_target):
 		_follow_lock(delta)
 		if absf(stick.x) > 0.75:
 			_accumulate_switch(signf(stick.x), 0.5)
@@ -152,9 +157,36 @@ func _process(delta: float) -> void:
 	rotation = Vector3(pitch, yaw, 0.0)
 	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-10.0 * delta))
 	_camera.fov = lerpf(_camera.fov, Settings.camera_fov + 8.0 * sprint_fov_kick, 1.0 - exp(-6.0 * delta))
-	var want_shoulder := lock_shoulder_offset if lock_target and is_instance_valid(lock_target) else 0.0
+	var want_shoulder := lock_shoulder_offset if (lock_target and is_instance_valid(lock_target)) or talk_point != Vector3.INF else 0.0
 	_shoulder = lerpf(_shoulder, want_shoulder, 1.0 - exp(-5.0 * delta))
 	_apply_shake(delta)
+
+
+## Frame a conversation: look past the player's shoulder at `point` (the speaker's head).
+func frame_conversation(point: Vector3) -> void:
+	if talk_point == Vector3.INF:
+		_distance_before_talk = distance
+	talk_point = point
+	distance = clampf(3.0, min_distance, max_distance)
+
+
+func end_conversation() -> void:
+	if talk_point == Vector3.INF:
+		return
+	talk_point = Vector3.INF
+	distance = _distance_before_talk
+
+
+func _follow_point(point: Vector3, delta: float, lift: float) -> void:
+	var to := point - _target.global_position
+	var flat := Vector2(to.x, to.z).length()
+	if flat < 0.3:
+		return
+	var want_yaw := atan2(-to.x, -to.z)
+	var want_pitch := clampf(atan2(to.y - height - lift, flat), deg_to_rad(-30.0), deg_to_rad(15.0))
+	var k := 1.0 - exp(-lock_sharpness * delta)
+	yaw = lerp_angle(yaw, want_yaw, k)
+	pitch = lerpf(pitch, want_pitch, k)
 
 
 ## Look past the player at the target: yaw behind the player, pitch toward the target's chest.

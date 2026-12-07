@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/quest/quest_data.gd" id="1_q"]
+[ext_resource type="Script" path="res://scripts/quest/quest_objective.gd" id="2_o"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="3_item"]
+[ext_resource type="Resource" path="res://data/items/sigil_of_the_first_gate.tres" id="r0"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2_o")
+kind = 2
+target = "Hall of the First Gate"
+count = 1
+text = "Enter Warden's Keep"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2_o")
+kind = 0
+target = "first_warden"
+count = 1
+text = "Defeat Varkhal, Warden of the First Gate"
+
+[resource]
+script = ExtResource("1_q")
+id = "the_first_gate"
+title = "The First Gate"
+description = "The Crypt Warden carried the seal of Warden's Keep. With it broken, the Keep's doors will open for you, and Varkhal, the Warden of the First Gate, waits inside. Every floor's gate has a guardian. Defeat him and the way to Floor 2 opens for everyone in Dawnhollow."
+giver_npc = "veyra"
+giver_name = "Veyra Quill"
+turn_in_npc = "maren"
+turn_in_text = "Tell Elder Maren at the Waystone"
+prerequisite = "below_lumen"
+min_level = 4
+objectives = Array[ExtResource("2_o")]([SubResource("o0"), SubResource("o1")])
+reward_xp = 600
+reward_gold = 300
+reward_items = Array[ExtResource("3_item")]([ExtResource("r0")])
+reward_counts = PackedInt32Array(1)
+reward_rarity = 3

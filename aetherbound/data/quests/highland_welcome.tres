@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/quest/quest_data.gd" id="1_q"]
+[ext_resource type="Script" path="res://scripts/quest/quest_objective.gd" id="2_o"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="3_item"]
+[ext_resource type="Resource" path="res://data/items/greater_healing_draught.tres" id="r0"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2_o")
+kind = 3
+target = "hadda"
+count = 1
+text = "Meet Hadda at the forge"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2_o")
+kind = 2
+target = "Rustfall Quarry"
+count = 1
+text = "Look over the Rustfall Quarry"
+
+[resource]
+script = ExtResource("1_q")
+id = "highland_welcome"
+title = "Air Like Iron"
+description = "Pell of the Lanternbearers met you at the Ironvein Waystone. Meet the camp's smith, then see the Rustfall Quarry for yourself."
+giver_npc = "pell"
+giver_name = "Pell Ashby"
+turn_in_npc = "pell"
+turn_in_text = "Return to Pell at the Ironvein Waystone"
+prerequisite = "the_first_gate"
+min_level = 5
+objectives = Array[ExtResource("2_o")]([SubResource("o0"), SubResource("o1")])
+reward_xp = 300
+reward_gold = 90
+reward_items = Array[ExtResource("3_item")]([ExtResource("r0")])
+reward_counts = PackedInt32Array(2)
+reward_rarity = 0

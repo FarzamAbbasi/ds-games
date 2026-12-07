@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "keep_unsealed"
+lines = "shot 2,20,-10 -> 6,46,-80 6.5 look 8,30,-60 -> 10,34,-120
+say Far up the north road, the pale seal on Warden's Keep flickers.
+say Then it goes out like a candle.
+waitshot
+say Veyra: That's it, then. The doors are open, and whatever's inside knows it too.
+"

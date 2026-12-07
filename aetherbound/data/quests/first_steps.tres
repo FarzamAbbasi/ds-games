@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/quest/quest_data.gd" id="1_q"]
+[ext_resource type="Script" path="res://scripts/quest/quest_objective.gd" id="2_o"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="3_item"]
+[ext_resource type="Resource" path="res://data/items/healing_draught.tres" id="r0"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2_o")
+kind = 3
+target = "orrin"
+count = 1
+text = "Speak with Orrin at the market"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2_o")
+kind = 3
+target = "brannoc"
+count = 1
+text = "Find Captain Brannoc at the north gate"
+
+[resource]
+script = ExtResource("1_q")
+id = "first_steps"
+title = "Fresh from the Waystone"
+description = "Elder Maren wants you to meet the two people a new climber needs most: Orrin, who sells what keeps you alive, and Captain Brannoc, who knows what is trying to kill you."
+giver_npc = "maren"
+giver_name = "Elder Maren"
+turn_in_npc = "maren"
+turn_in_text = "Return to Elder Maren at the Waystone"
+prerequisite = ""
+min_level = 1
+objectives = Array[ExtResource("2_o")]([SubResource("o0"), SubResource("o1")])
+reward_xp = 60
+reward_gold = 25
+reward_items = Array[ExtResource("3_item")]([ExtResource("r0")])
+reward_counts = PackedInt32Array(2)
+reward_rarity = 0

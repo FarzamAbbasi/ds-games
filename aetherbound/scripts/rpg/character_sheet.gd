@@ -286,6 +286,19 @@ func remove_at(index: int, amount := 1) -> ItemInstance:
 	return split
 
 
+## Take `amount` of item `item_id` out of the pack (from any stacks). Returns how many were taken.
+func remove_item_id(item_id: String, amount: int) -> int:
+	var taken := 0
+	for i in inventory.size():
+		var inst: ItemInstance = inventory[i]
+		if taken >= amount or inst == null or inst.item.id != item_id:
+			continue
+		var n := mini(inst.count, amount - taken)
+		remove_at(i, n)
+		taken += n
+	return taken
+
+
 func count_of(item_id: String) -> int:
 	var n := 0
 	for inst in inventory:

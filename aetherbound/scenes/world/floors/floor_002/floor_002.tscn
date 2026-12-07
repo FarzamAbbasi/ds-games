@@ -1,0 +1,616 @@
+[gd_scene load_steps=54 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
+[ext_resource type="Resource" path="res://data/floors/floor_002.tres" id="2_floor"]
+[ext_resource type="Script" path="res://scenes/world/common/island_terrain.gd" id="3_terrain"]
+[ext_resource type="Shader" path="res://shaders/terrain_stylized.gdshader" id="4_terrain_shader"]
+[ext_resource type="Script" path="res://scenes/world/common/prop_scatter.gd" id="5_scatter"]
+[ext_resource type="Script" path="res://scenes/world/common/grass_field.gd" id="6_grass"]
+[ext_resource type="Shader" path="res://shaders/grass_blades.gdshader" id="7_grass_shader"]
+[ext_resource type="Script" path="res://scenes/world/common/floating_island.gd" id="8_isle"]
+[ext_resource type="Shader" path="res://shaders/cloud_sea.gdshader" id="9_cloud_sea"]
+[ext_resource type="Shader" path="res://shaders/water_stylized.gdshader" id="10_water"]
+[ext_resource type="Script" path="res://scenes/world/common/area_zone.gd" id="11_zone"]
+[ext_resource type="Script" path="res://scenes/world/common/point_of_interest.gd" id="12_poi"]
+[ext_resource type="Script" path="res://scenes/world/common/solid_props.gd" id="13_solid"]
+[ext_resource type="PackedScene" path="res://scenes/world/common/waystone.tscn" id="14_waystone"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_blacksmith_blue.gltf" id="15_smith"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_home_A_blue.gltf" id="16_home_a"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_home_B_blue.gltf" id="17_home_b"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_tower_A_blue.gltf" id="18_tower_a"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_well_blue.gltf" id="19_well"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_tower_B_blue.gltf" id="20_tower_b"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/wall_straight_gate.gltf" id="21_gate"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/wall_straight.gltf" id="22_wall"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/building_destroyed.gltf" id="23_destroyed"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/fence_wood_straight.gltf" id="24_fence"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/trees_A_medium.gltf" id="25_trees_a_med"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/tree_single_B.gltf" id="26_tree_b"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_A.gltf" id="27_rock_a"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_B.gltf" id="28_rock_b"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_C.gltf" id="29_rock_c"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/rock_single_E.gltf" id="30_rock_e"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_big.gltf" id="31_cloud_big"]
+[ext_resource type="PackedScene" path="res://assets/environment/kaykit_medieval/cloud_small.gltf" id="32_cloud_small"]
+[ext_resource type="Script" path="res://scenes/world/common/enemy_spawner.gd" id="60_spawner"]
+[ext_resource type="Resource" path="res://data/enemies/ironbound_sentinel.tres" id="61_ironbound"]
+[ext_resource type="Resource" path="res://data/enemies/rustbone_thrall.tres" id="62_rustbone"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc.tscn" id="70_npc"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_rogue_hooded_model.tscn" id="71_m_hooded"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_barbarian_model.tscn" id="72_m_barb"]
+[ext_resource type="Resource" path="res://data/dialogue/pell.tres" id="73_d_pell"]
+[ext_resource type="Resource" path="res://data/dialogue/hadda.tres" id="74_d_hadda"]
+[ext_resource type="Resource" path="res://data/merchants/hadda.tres" id="75_shop_hadda"]
+[ext_resource type="Script" path="res://scenes/world/interactables/scene_door.gd" id="80_door"]
+[ext_resource type="Script" path="res://scenes/world/interactables/lore_stone.gd" id="81_lore"]
+[ext_resource type="Resource" path="res://data/lore/ironvein_camp.tres" id="82_lore_camp"]
+[ext_resource type="Resource" path="res://data/lore/rustfall.tres" id="83_lore_rustfall"]
+[ext_resource type="Resource" path="res://data/lore/second_gate_seal.tres" id="84_lore_seal"]
+
+[sub_resource type="FastNoiseLite" id="s1"]
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="s2"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("s1")
+
+[sub_resource type="ProceduralSkyMaterial" id="s3"]
+sky_top_color = Color(0.26, 0.4, 0.72, 1)
+sky_horizon_color = Color(0.74, 0.79, 0.88, 1)
+sky_curve = 0.14
+ground_bottom_color = Color(0.58, 0.64, 0.76, 1)
+ground_horizon_color = Color(0.74, 0.79, 0.88, 1)
+sun_angle_max = 20.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="s4"]
+sky_material = SubResource("s3")
+radiance_size = 2
+
+[sub_resource type="Environment" id="s5"]
+background_mode = 2
+sky = SubResource("s4")
+ambient_light_source = 3
+ambient_light_energy = 0.85
+tonemap_mode = 2
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_blend_mode = 1
+fog_enabled = true
+fog_light_color = Color(0.7, 0.76, 0.86, 1)
+fog_density = 0.0016
+fog_aerial_perspective = 0.6
+fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.005
+volumetric_fog_albedo = Color(0.9, 0.93, 1, 1)
+volumetric_fog_anisotropy = 0.5
+volumetric_fog_length = 90.0
+volumetric_fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 0.95
+
+[sub_resource type="ShaderMaterial" id="s6"]
+shader = ExtResource("4_terrain_shader")
+shader_parameter/grass_light = Color(0.56, 0.62, 0.4, 1)
+shader_parameter/grass_dark = Color(0.33, 0.42, 0.3, 1)
+shader_parameter/grass_warm = Color(0.64, 0.6, 0.42, 1)
+shader_parameter/dirt = Color(0.5, 0.43, 0.37, 1)
+shader_parameter/rock_light = Color(0.6, 0.61, 0.64, 1)
+shader_parameter/rock_dark = Color(0.31, 0.32, 0.36, 1)
+shader_parameter/flower_a = Color(0.85, 0.88, 0.95, 1)
+shader_parameter/flower_b = Color(0.72, 0.62, 0.85, 1)
+shader_parameter/noise_tex = SubResource("s2")
+shader_parameter/rock_slope = 0.3
+
+[sub_resource type="ShaderMaterial" id="s7"]
+shader = ExtResource("7_grass_shader")
+shader_parameter/root_colour = Color(0.3, 0.38, 0.25, 1)
+shader_parameter/tip_colour = Color(0.68, 0.7, 0.48, 1)
+shader_parameter/sway = 0.2
+shader_parameter/wind_speed = 2.0
+
+[sub_resource type="ShaderMaterial" id="s8"]
+render_priority = -1
+shader = ExtResource("9_cloud_sea")
+shader_parameter/noise_tex = SubResource("s2")
+
+[sub_resource type="PlaneMesh" id="s9"]
+material = SubResource("s8")
+size = Vector2(5000, 5000)
+
+[sub_resource type="ShaderMaterial" id="s10"]
+shader = ExtResource("10_water")
+shader_parameter/noise_tex = SubResource("s2")
+
+[sub_resource type="PlaneMesh" id="s11"]
+material = SubResource("s10")
+size = Vector2(70, 70)
+subdivide_width = 8
+subdivide_depth = 8
+
+[sub_resource type="CylinderShape3D" id="z0"]
+height = 400.0
+radius = 240
+
+[sub_resource type="CylinderShape3D" id="z1"]
+height = 400.0
+radius = 30
+
+[sub_resource type="CylinderShape3D" id="z2"]
+height = 400.0
+radius = 36
+
+[sub_resource type="CylinderShape3D" id="z3"]
+height = 400.0
+radius = 32
+
+[sub_resource type="CylinderShape3D" id="z4"]
+height = 400.0
+radius = 30
+
+[sub_resource type="CylinderShape3D" id="z5"]
+height = 400.0
+radius = 26
+
+[node name="Floor002" type="Node3D" node_paths=PackedStringArray("spawn_waystone")]
+script = ExtResource("1_floor_base")
+floor_data = ExtResource("2_floor")
+spawn_waystone = NodePath("IronveinCamp/Waystone")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("s5")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
+rotation_degrees = Vector3(-34, -30, 0)
+light_color = Color(0.95, 0.95, 1, 1)
+light_energy = 1.2
+light_angular_distance = 0.8
+light_volumetric_fog_energy = 1.2
+shadow_enabled = true
+directional_shadow_max_distance = 140.0
+directional_shadow_blend_splits = true
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("3_terrain")
+noise_seed = 37
+island_radius = 195.0
+base_height = 10.0
+hill_height = 30.0
+hill_frequency = 0.009
+plateaus = Array[Vector4]([Vector4(0.0, 30.0, 40, 20.0), Vector4(0.0, -140.0, 30, 46.0), Vector4(105.0, -30.0, 32, 8.0), Vector4(-110.0, 45.0, 30, 6.5), Vector4(2.0, -52.0, 9, 25.5), Vector4(3.0, -64.0, 9, 29.0), Vector4(4.0, -80.0, 14, 33.0), Vector4(2.0, -103.0, 9, 37.0), Vector4(1.8, -108.5, 7, 39.0), Vector4(1.5, -115.0, 8, 41.5), Vector4(1.0, -124.0, 8, 44.0)])
+paths = Array[PackedVector2Array]([PackedVector2Array(0, 30, 2, 0, 6, -40, 4, -80, 2, -112, 0, -128), PackedVector2Array(0, 30, 30, 18, 62, -4, 90, -22, 105, -30), PackedVector2Array(0, 30, -30, 40, -70, 46, -100, 45)])
+path_width = 4.5
+material = SubResource("s6")
+
+[node name="CloudSea" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -38, 0)
+cast_shadow = 0
+mesh = SubResource("s9")
+
+[node name="Frostmere" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 6.7, 45)
+cast_shadow = 0
+mesh = SubResource("s11")
+
+[node name="IronveinCamp" type="Node3D" parent="."]
+script = ExtResource("13_solid")
+
+[node name="Waystone" parent="IronveinCamp" instance=ExtResource("14_waystone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20.0, 30)
+waystone_name = "Ironvein Waystone"
+
+[node name="Forge" parent="IronveinCamp" instance=ExtResource("15_smith")]
+transform = Transform3D(3.0782, 0, 8.4572, 0, 9.0, 0, -8.4572, 0, 3.0782, 17, 20.0, 22)
+
+[node name="Bunkhouse" parent="IronveinCamp" instance=ExtResource("16_home_a")]
+transform = Transform3D(4.5000, 0, -7.7942, 0, 9.0, 0, 7.7942, 0, 4.5000, -16, 20.0, 18)
+
+[node name="Cookhouse" parent="IronveinCamp" instance=ExtResource("17_home_b")]
+transform = Transform3D(-4.5000, 0, -7.7942, 0, 9.0, 0, 7.7942, 0, -4.5000, -18, 20.0, 42)
+
+[node name="Lookout" parent="IronveinCamp" instance=ExtResource("18_tower_a")]
+transform = Transform3D(-8.4572, 0, 3.0782, 0, 9.0, 0, -3.0782, 0, -8.4572, 14, 20.0, 46)
+
+[node name="Well" parent="IronveinCamp" instance=ExtResource("19_well")]
+transform = Transform3D(6.0000, 0, -0.0000, 0, 6.0, 0, 0.0000, 0, 6.0000, 7, 20.0, 40)
+
+[node name="Fence0" parent="IronveinCamp" instance=ExtResource("24_fence")]
+transform = Transform3D(0.0000, 0, -4.0000, 0, 4.0, 0, 4.0000, 0, 0.0000, 26, 20.0, 34)
+
+[node name="Fence1" parent="IronveinCamp" instance=ExtResource("24_fence")]
+transform = Transform3D(0.0000, 0, -4.0000, 0, 4.0, 0, 4.0000, 0, 0.0000, 26, 20.0, 26)
+
+[node name="Fence2" parent="IronveinCamp" instance=ExtResource("24_fence")]
+transform = Transform3D(0.0000, 0, -4.0000, 0, 4.0, 0, 4.0000, 0, 0.0000, -27, 20.0, 28)
+
+[node name="Fence3" parent="IronveinCamp" instance=ExtResource("24_fence")]
+transform = Transform3D(4.0000, 0, -0.0000, 0, 4.0, 0, 0.0000, 0, 4.0000, -6, 20.0, 54)
+
+[node name="Fence4" parent="IronveinCamp" instance=ExtResource("24_fence")]
+transform = Transform3D(4.0000, 0, -0.0000, 0, 4.0, 0, 0.0000, 0, 4.0000, 6, 20.0, 54)
+
+[node name="CinderRidge" type="Node3D" parent="."]
+script = ExtResource("13_solid")
+
+[node name="GateArch" parent="CinderRidge" instance=ExtResource("21_gate")]
+transform = Transform3D(9.0000, 0, -0.0000, 0, 9.0, 0, 0.0000, 0, 9.0000, 0, 46.0, -150)
+
+[node name="WallWest" parent="CinderRidge" instance=ExtResource("22_wall")]
+transform = Transform3D(9.0000, 0, -0.0000, 0, 9.0, 0, 0.0000, 0, 9.0000, -9, 46.0, -150)
+
+[node name="WallEast" parent="CinderRidge" instance=ExtResource("22_wall")]
+transform = Transform3D(9.0000, 0, -0.0000, 0, 9.0, 0, 0.0000, 0, 9.0000, 9, 46.0, -150)
+
+[node name="TowerWest" parent="CinderRidge" instance=ExtResource("20_tower_b")]
+transform = Transform3D(9.0000, 0, -0.0000, 0, 9.0, 0, 0.0000, 0, 9.0000, -17, 46.0, -152)
+
+[node name="TowerEast" parent="CinderRidge" instance=ExtResource("20_tower_b")]
+transform = Transform3D(9.0000, 0, -0.0000, 0, 9.0, 0, 0.0000, 0, 9.0000, 17, 46.0, -152)
+
+[node name="SecondGate" type="Node3D" parent="CinderRidge" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 46.0, -145.5)
+script = ExtResource("80_door")
+prompt = "Enter"
+label = "The Second Gate"
+interact_id = "second_gate_door"
+target_scene = ""
+arrival_id = "second_gate"
+style = "doorway"
+required_flag = "second_gate_unsealed"
+locked_text = "The seal is cold as deep winter. Whatever sleeps beyond it has not been woken yet."
+terrain = NodePath("../../Terrain")
+
+[node name="RustfallQuarry" type="Node3D" parent="."]
+script = ExtResource("13_solid")
+
+[node name="WindingHouse" parent="RustfallQuarry" instance=ExtResource("23_destroyed")]
+transform = Transform3D(7.7942, 0, -4.5000, 0, 9.0, 0, 4.5000, 0, 7.7942, 118, 8, -42)
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Pines" type="Node3D" parent="Props"]
+script = ExtResource("5_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("25_trees_a_med")
+count = 70
+scatter_seed = 11
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 36), Vector3(0.0, -140.0, 30), Vector3(105.0, -30.0, 8), Vector3(-110.0, 45.0, 26)])
+radius = 185.0
+cluster_threshold = 0.45
+size_range = Vector2(6, 9)
+collider_radius = 0.5
+min_up = 0.75
+
+[node name="LonePines" type="Node3D" parent="Props"]
+script = ExtResource("5_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("26_tree_b")
+count = 45
+scatter_seed = 12
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 36), Vector3(0.0, -140.0, 30), Vector3(105.0, -30.0, 8), Vector3(-110.0, 45.0, 26)])
+center = Vector2(-90, -40)
+radius = 80.0
+size_range = Vector2(6, 10)
+collider_radius = 0.045
+
+[node name="Crags" type="Node3D" parent="Props"]
+script = ExtResource("5_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("30_rock_e")
+count = 60
+scatter_seed = 13
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 36), Vector3(0.0, -140.0, 30), Vector3(105.0, -30.0, 8), Vector3(-110.0, 45.0, 26)])
+radius = 188.0
+size_range = Vector2(3, 8)
+size_by_height = false
+sink = 0.2
+max_tilt_deg = 14.0
+collider_radius = 0.35
+min_up = 0.45
+
+[node name="Scree" type="Node3D" parent="Props"]
+script = ExtResource("5_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("29_rock_c")
+count = 120
+scatter_seed = 14
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 36), Vector3(0.0, -140.0, 30), Vector3(105.0, -30.0, 8), Vector3(-110.0, 45.0, 26)])
+radius = 188.0
+size_range = Vector2(0.8, 2.6)
+size_by_height = false
+sink = 0.15
+max_tilt_deg = 16.0
+align_to_ground = true
+collider_radius = 0.35
+min_up = 0.5
+visibility_range = 160.0
+
+[node name="QuarryBlocks" type="Node3D" parent="Props"]
+script = ExtResource("5_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("27_rock_a")
+count = 40
+scatter_seed = 15
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 36), Vector3(0.0, -140.0, 30), Vector3(105.0, -30.0, 8), Vector3(-110.0, 45.0, 26)])
+center = Vector2(105, -30)
+radius = 30.0
+inner_radius = 9.0
+avoid_paths = false
+size_range = Vector2(1.5, 4.0)
+size_by_height = false
+sink = 0.1
+max_tilt_deg = 25.0
+collider_radius = 0.35
+min_up = 0.4
+
+[node name="RidgeStones" type="Node3D" parent="Props"]
+script = ExtResource("5_scatter")
+terrain_path = NodePath("../../Terrain")
+source = ExtResource("28_rock_b")
+count = 30
+scatter_seed = 16
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 36), Vector3(0.0, -140.0, 30), Vector3(105.0, -30.0, 8), Vector3(-110.0, 45.0, 26)])
+center = Vector2(0, -140)
+radius = 30.0
+inner_radius = 14.0
+size_range = Vector2(1.2, 3.5)
+size_by_height = false
+sink = 0.2
+max_tilt_deg = 18.0
+collider_radius = 0.35
+min_up = 0.5
+
+[node name="Grass" type="Node3D" parent="."]
+script = ExtResource("6_grass")
+terrain_path = NodePath("../Terrain")
+tufts_per_chunk = 600
+exclusions = Array[Vector3]([Vector3(0.0, 30.0, 14), Vector3(0.0, -146.0, 16), Vector3(105.0, -30.0, 22)])
+material = SubResource("s7")
+
+[node name="Sky" type="Node3D" parent="."]
+
+[node name="FloorAbove" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 390, -380)
+script = ExtResource("8_isle")
+radius = 330.0
+depth = 150.0
+island_seed = 33
+
+[node name="FloorBelow" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, -300, 380)
+script = ExtResource("8_isle")
+radius = 300.0
+depth = 120.0
+island_seed = 21
+
+[node name="Isle0" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 310, 20, -90)
+script = ExtResource("8_isle")
+radius = 50.0
+depth = 60.0
+island_seed = 41
+
+[node name="Isle1" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -300, 40, -60)
+script = ExtResource("8_isle")
+radius = 38.0
+depth = 48.0
+island_seed = 42
+
+[node name="Isle2" type="MeshInstance3D" parent="Sky"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 180, -10, 260)
+script = ExtResource("8_isle")
+radius = 44.0
+depth = 54.0
+island_seed = 43
+
+[node name="Cloud0" parent="Sky" instance=ExtResource("31_cloud_big")]
+transform = Transform3D(12.1244, 0, -7.0000, 0, 14, 0, 7.0000, 0, 12.1244, 200, 25, -220)
+
+[node name="Cloud1" parent="Sky" instance=ExtResource("32_cloud_small")]
+transform = Transform3D(3.1257, 0, -17.7265, 0, 18, 0, 17.7265, 0, 3.1257, -230, 10, 120)
+
+[node name="Cloud2" parent="Sky" instance=ExtResource("31_cloud_big")]
+transform = Transform3D(-10.3923, 0, -6.0000, 0, 12, 0, 6.0000, 0, -10.3923, 90, -15, 250)
+
+[node name="Cloud3" parent="Sky" instance=ExtResource("32_cloud_small")]
+transform = Transform3D(-13.8564, 0, 8.0000, 0, 16, 0, -8.0000, 0, -13.8564, -70, 20, -270)
+
+[node name="Zones" type="Node3D" parent="."]
+
+[node name="TheIronveinHighlands" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("11_zone")
+zone_name = "Ironvein Highlands"
+description = "Cold hills of iron and stone"
+is_safe_zone = false
+zone_priority = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/TheIronveinHighlands"]
+shape = SubResource("z0")
+
+[node name="CampZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 30)
+script = ExtResource("11_zone")
+zone_name = "Ironvein Camp"
+description = "Lanterns, canvas and a forge that never cools"
+is_safe_zone = true
+zone_priority = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/CampZone"]
+shape = SubResource("z1")
+
+[node name="QuarryZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, -30)
+script = ExtResource("11_zone")
+zone_name = "Rustfall Quarry"
+description = "Cut by the Spire's builders, held by the dead"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/QuarryZone"]
+shape = SubResource("z2")
+
+[node name="RidgeZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -140)
+script = ExtResource("11_zone")
+zone_name = "The Cinder Ridge"
+description = "The Second Gate stands on its crown"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/RidgeZone"]
+shape = SubResource("z3")
+
+[node name="TarnZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0, 45)
+script = ExtResource("11_zone")
+zone_name = "Frostmere Tarn"
+description = "Still water that freezes at night"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/TarnZone"]
+shape = SubResource("z4")
+
+[node name="PassZone" type="Area3D" parent="Zones"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -80)
+script = ExtResource("11_zone")
+zone_name = "Ironvein Pass"
+description = "The climb to the ridge"
+is_safe_zone = false
+zone_priority = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Zones/PassZone"]
+shape = SubResource("z5")
+
+[node name="Landmarks" type="Node3D" parent="."]
+
+[node name="CampPoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 24.0, 30)
+script = ExtResource("12_poi")
+label = "Ironvein Camp"
+colour = Color(0.5, 0.9, 1, 1)
+
+[node name="QuarryPoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 12, -30)
+script = ExtResource("12_poi")
+label = "Rustfall Quarry"
+colour = Color(1, 0.6, 0.4, 1)
+
+[node name="GatePoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 58.0, -150)
+script = ExtResource("12_poi")
+label = "The Second Gate"
+colour = Color(0.7, 0.8, 1, 1)
+
+[node name="TarnPoi" type="Marker3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 9, 45)
+script = ExtResource("12_poi")
+label = "Frostmere"
+colour = Color(0.55, 0.8, 1, 1)
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="QuarryThrallsNorth" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98, 9, -40)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_rustbone")
+count = 3
+spawn_radius = 7.0
+leash_radius = 28.0
+
+[node name="QuarryThrallsSouth" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 112, 9, -18)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_rustbone")
+count = 3
+spawn_radius = 7.0
+leash_radius = 28.0
+
+[node name="QuarrySentinels" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 106, 9, -30)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("61_ironbound")
+count = 2
+spawn_radius = 5.0
+leash_radius = 26.0
+
+[node name="MineRoadThralls" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 16, -2)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_rustbone")
+count = 2
+spawn_radius = 6.0
+leash_radius = 28.0
+
+[node name="PassSentinels" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 34, -86)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("61_ironbound")
+count = 2
+spawn_radius = 4.0
+leash_radius = 24.0
+
+[node name="RidgeSentinel" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 47.0, -128)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("61_ironbound")
+count = 1
+spawn_radius = 3.0
+leash_radius = 22.0
+
+[node name="TarnThralls" type="Marker3D" parent="Enemies"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95, 8, 30)
+script = ExtResource("60_spawner")
+enemy_data = ExtResource("62_rustbone")
+count = 2
+spawn_radius = 6.0
+leash_radius = 26.0
+
+[node name="NPCs" type="Node3D" parent="."]
+
+[node name="Pell" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(-0.9397, 0, 0.3420, 0, 1, 0, -0.3420, 0, -0.9397, 4.5, 21.0, 24.0)
+npc_id = "pell"
+display_name = "Pell Ashby"
+title = "Lanternbearer Scout"
+dialogue = ExtResource("73_d_pell")
+model_scene = ExtResource("71_m_hooded")
+
+[node name="Hadda" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(-0.3420, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.3420, 10.5, 21.0, 25.0)
+npc_id = "hadda"
+display_name = "Hadda Flint"
+title = "Smith of the Camp"
+dialogue = ExtResource("74_d_hadda")
+model_scene = ExtResource("72_m_barb")
+merchant = ExtResource("75_shop_hadda")
+
+[node name="LoreStones" type="Node3D" parent="."]
+
+[node name="CampLedger" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(0.7660, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.7660, -5.0, 30, 24.0)
+script = ExtResource("81_lore")
+entry = ExtResource("82_lore_camp")
+terrain = NodePath("../../Terrain")
+
+[node name="SurveyMarker" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(0.5000, 0, 0.8660, 0, 1, 0, -0.8660, 0, 0.5000, 92.0, 30, -26.0)
+script = ExtResource("81_lore")
+entry = ExtResource("83_lore_rustfall")
+terrain = NodePath("../../Terrain")
+
+[node name="ColdSeal" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, 6.0, 30, -140.0)
+script = ExtResource("81_lore")
+entry = ExtResource("84_lore_seal")
+terrain = NodePath("../../Terrain")

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "Gatewarden Cleave"
+animation = "1H_Melee_Attack_Chop"
+anim_speed = 0.72
+damage_multiplier = 1.0
+poise_damage = 35.0
+knockback = 5.0
+is_heavy = false
+stamina_cost = 0.0
+hit_stop = 0.06
+hit_start = 0.44
+hit_end = 0.6
+recovery_end = 0.92
+lunge_distance = 1.6
+tracking = true
+reach = 3.4
+width = 2.6
+height = 3.2
+offset = 0.3

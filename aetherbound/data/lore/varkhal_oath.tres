@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "varkhal_oath"
+title = "Varkhal's Oath"
+location = "Hall of the First Gate"
+text = "Cut into the floor of the hall, under centuries of dust.
+
+I SWORE TO HOLD THIS GATE UNTIL ONE CAME WHO COULD TAKE IT FROM ME. I HAVE HELD IT AGAINST THOUSANDS.
+
+I AM TIRED. COME ANYWAY."

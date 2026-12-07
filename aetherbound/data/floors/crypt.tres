@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 1
+display_name = "The Hollow Crypt"
+subtitle = "Beneath the Ruins of Old Lumen"
+scene_path = "res://scenes/world/dungeon/crypt.tscn"
+recommended_level = 4
+music_town = "dungeon"
+music_wild = "dungeon"
+ambience = "dungeon"
+footsteps = "stone"
+loading_tips = PackedStringArray("The crypt was sealed before the Spire was finished. Someone wanted it to stay that way.", "Levers in the crypt raise its gates. The gates do not lower again.", "The landing at the foot of the stair is safe. The dead do not climb it.", "Golden chests hold the best of what the old builders left behind.")

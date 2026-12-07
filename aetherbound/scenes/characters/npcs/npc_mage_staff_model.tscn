@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/npcs/npc_model.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_npcs/Mage.glb" id="2_model"]
+
+[node name="NpcModel" type="Node3D"]
+script = ExtResource("1_script")
+hidden_meshes = PackedStringArray("Spellbook", "Spellbook_open", "1H_Wand")
+
+[node name="Mage" parent="." instance=ExtResource("2_model")]

@@ -18,7 +18,7 @@ func _ready() -> void:
 	_resume.pressed.connect(close)
 	_settings_button.pressed.connect(_open_settings)
 	_title_button.pressed.connect(_to_title)
-	_quit.pressed.connect(func() -> void: get_tree().quit())
+	_quit.pressed.connect(func() -> void: SaveManager.save_and_quit())
 	_settings.closed.connect(_on_settings_closed)
 
 
@@ -42,8 +42,9 @@ func open() -> void:
 	_menu.visible = true
 	_settings.visible = false
 	var minutes := int(GameState.play_time / 60.0)
-	_info.text = "%s  ·  Floor %d  ·  Played %dh %02dm" % [GameState.character_name, GameState.current_floor,
-			minutes / 60, minutes % 60]
+	_info.text = "%s%s  ·  Floor %d  ·  Played %dh %02dm\n%s" % [GameState.character_name,
+			"  ·  Hardcore" if GameState.hardcore else "", GameState.current_floor, minutes / 60, minutes % 60,
+			saved_text()]
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_resume.grab_focus()
 	EventBus.pause_changed.emit(true)
@@ -67,6 +68,19 @@ func _on_settings_closed() -> void:
 	_settings_button.grab_focus()
 
 
+## "Saved 2 min ago" / "Not saved yet" / "No save slot" for the info line.
+func saved_text() -> String:
+	if SaveManager.current_slot < 0:
+		return "No save slot (started from the editor)"
+	if SaveManager.last_saved_at <= 0.0:
+		return "Slot %d  ·  not saved yet this session" % (SaveManager.current_slot + 1)
+	var ago := int(Time.get_unix_time_from_system() - SaveManager.last_saved_at)
+	var when := "just now" if ago < 60 else ("%d min ago" % (ago / 60) if ago < 3600 else "%d h ago" % (ago / 3600))
+	return "Slot %d  ·  saved %s" % [SaveManager.current_slot + 1, when]
+
+
 func _to_title() -> void:
 	_root.visible = false
+	get_tree().paused = false
+	SaveManager.save_game("quit")
 	GameState.return_to_title()

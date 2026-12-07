@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "lumen_founding"
+title = "Founding Stone of Lumen"
+location = "Ruins of Old Lumen"
+text = "Old Lumen was built by climbers who reached the first floor long before the Spire was sealed. They lit a lamp for every one of them who went up the stair and never came back.
+
+By the end there were more lamps than people. The last of them left the lamps burning and walked north, toward the Keep."

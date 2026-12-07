@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "crypt_seal"
+title = "The Crypt Seal"
+location = "The Hollow Crypt"
+text = "Scratched into the wall above the stair.
+
+To whoever opens this: the Warden of the First Gate is not a man and was never one. He is the gate. While he stands, the stair stands still.
+
+His seal is bound to the oldest thing in this crypt. Break the one and the other breaks with it."

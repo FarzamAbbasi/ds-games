@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/quest/quest_data.gd" id="1_q"]
+[ext_resource type="Script" path="res://scripts/quest/quest_objective.gd" id="2_o"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="3_item"]
+[ext_resource type="Resource" path="res://data/items/crested_kite.tres" id="r0"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2_o")
+kind = 0
+target = "skeleton_minion"
+count = 5
+text = "Destroy Hollow Thralls"
+
+[resource]
+script = ExtResource("1_q")
+id = "north_road"
+title = "Clearing the North Road"
+description = "Hollow Thralls have choked the road north of Dawnhollow again. Captain Brannoc wants five of them put back in the ground."
+giver_npc = "brannoc"
+giver_name = "Captain Brannoc"
+turn_in_npc = "brannoc"
+turn_in_text = "Return to Captain Brannoc at the north gate"
+prerequisite = "first_steps"
+min_level = 1
+objectives = Array[ExtResource("2_o")]([SubResource("o0")])
+reward_xp = 150
+reward_gold = 40
+reward_items = Array[ExtResource("3_item")]([ExtResource("r0")])
+reward_counts = PackedInt32Array(1)
+reward_rarity = 1

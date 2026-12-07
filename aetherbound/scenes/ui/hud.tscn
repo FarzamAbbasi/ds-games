@@ -179,6 +179,37 @@ mouse_filter = 2
 alignment = 1
 script = ExtResource("5_actionbar")
 
+[node name="Prompt" type="Label" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -210.0
+offset_right = 300.0
+offset_bottom = -178.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="QuestTracker" type="VBoxContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 36.0
+offset_top = 200.0
+offset_right = 436.0
+offset_bottom = 480.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
 [node name="PickupFeed" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -195,44 +226,6 @@ grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
 alignment = 2
-
-[node name="DeathOverlay" type="ColorRect" parent="Root"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.08, 0.0, 0.0, 0.55)
-
-[node name="Lines" type="VBoxContainer" parent="Root/DeathOverlay"]
-layout_mode = 1
-anchors_preset = 14
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_top = -80.0
-offset_bottom = 60.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Title" type="Label" parent="Root/DeathOverlay/Lines"]
-layout_mode = 2
-theme_type_variation = &"HeaderLarge"
-theme_override_colors/font_color = Color(0.9, 0.3, 0.25, 1)
-theme_override_font_sizes/font_size = 64
-text = "YOU HAVE FALLEN"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="Root/DeathOverlay/Lines"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.86, 0.8, 1)
-theme_override_font_sizes/font_size = 20
-text = "The Waystone remembers you..."
-horizontal_alignment = 1
 
 [node name="Banner" type="VBoxContainer" parent="Root"]
 unique_name_in_owner = true
@@ -344,6 +337,7 @@ Camera            Mouse  /  Right stick
 Zoom              Wheel  /  D-pad down (cycle)
 Sprint / Walk     Shift, L3  /  hold Alt
 Jump              Space  /  Cross (A)
+Talk / use        E  /  Cross (A), near it
 Dodge roll        Ctrl  /  Circle (B)
 Light attack      Left click  /  R1
 Heavy attack      Right click  /  R2
@@ -353,5 +347,6 @@ Skills 1-4        1 2 3 4  /  Square, Triangle,
                   D-pad left, D-pad right
 Healing draught   R  /  D-pad up
 Character, pack   I  /  Share (Back)
+  Pack / Journal  Q, E  /  L1, R1
 Pause             Esc  /  Options (Start)
 Help F1   FPS F3   Fullscreen F11"

@@ -43,6 +43,11 @@ var _poise_regen_t := 0.0
 var _knockback := Vector3.ZERO
 var _strafe_dir := 1.0
 var _strafe_t := 0.0
+## Navmesh path (when the level has one) and when it was last computed.
+var _path := PackedVector3Array()
+var _path_goal := Vector3.INF
+var _path_t := 0.0
+var _path_i := 0
 
 @onready var visual: Node3D = $Visual
 @onready var health: HealthComponent = $Health
@@ -69,6 +74,7 @@ func _ready() -> void:
 	if rise_on_spawn and model.has_clip(data.spawn_clip):
 		_enter(State.SPAWNING)
 		model.play_once(data.spawn_clip, 0.0)
+		AudioManager.play_at.call_deferred("enemy_rise", global_position, -4.0)
 		_wait = model.clip_length(data.spawn_clip)
 	else:
 		_enter(State.IDLE)
@@ -208,7 +214,7 @@ func _patrol(delta: float) -> void:
 		_wait = randf_range(2.0, 5.0)
 		_enter(State.IDLE)
 		return
-	_steer(to.normalized(), data.walk_speed, delta)
+	_steer(_nav_dir(_patrol_point, to.normalized(), delta), data.walk_speed, delta)
 	model.play(data.walk_clip, 0.3, 1.0)
 	_detect_stuck(delta)
 
@@ -246,7 +252,8 @@ func _look_for_player(delta: float) -> bool:
 
 
 func _can_engage() -> bool:
-	return target != null and is_instance_valid(target) and not target.is_dead() and not target.in_safe_zone
+	return target != null and is_instance_valid(target) and not target.is_dead() and not target.in_safe_zone \
+			and not target.cinematic
 
 
 func _aggro() -> void:
@@ -294,7 +301,7 @@ func _chase(delta: float) -> void:
 			return
 		_circle(dir, d, delta)
 		return
-	_steer(dir, data.run_speed, delta)
+	_steer(_nav_dir(target.global_position, dir, delta), data.run_speed, delta)
 	model.play(data.run_clip, 0.2, 1.0)
 
 
@@ -320,6 +327,7 @@ func _start_attack() -> void:
 	_enter(State.ATTACK)
 	model.play_once(_attack.animation, 0.1, _attack.anim_speed)
 	hitbox.begin(self, _attack, data.base_damage)
+	AudioManager.play_at("swing_heavy" if _attack.is_heavy else "swing_light", global_position + Vector3.UP, -5.0, 0.85)
 
 
 func _attacking(delta: float) -> void:
@@ -371,7 +379,7 @@ func _return_home(delta: float) -> void:
 		_wait = randf_range(1.0, 3.0)
 		_enter(State.IDLE)
 		return
-	_steer(to.normalized(), data.run_speed, delta)
+	_steer(_nav_dir(home, to.normalized(), delta), data.run_speed, delta)
 	model.play(data.run_clip, 0.2)
 
 
@@ -508,6 +516,27 @@ func _steer(dir: Vector3, speed: float, delta: float) -> void:
 	velocity.z = h.z
 	if dir.length() > 0.1 and state != State.CHASE:
 		facing = dir.normalized()
+
+
+## Direction to walk toward `goal`: along the navmesh path when this level has one (dungeons),
+## else `straight` (open floors). The path is recomputed a few times per second.
+func _nav_dir(goal: Vector3, straight: Vector3, delta: float) -> Vector3:
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_regions(map).is_empty() or NavigationServer3D.map_get_iteration_id(map) == 0:
+		return straight
+	_path_t -= delta
+	if _path_t <= 0.0 or goal.distance_to(_path_goal) > 1.5:
+		_path_t = 0.4
+		_path_goal = goal
+		_path = NavigationServer3D.map_get_path(map, global_position, goal, true)
+		_path_i = 0
+	while _path_i < _path.size():
+		var to := _path[_path_i] - global_position
+		to.y = 0.0
+		if to.length() > 0.6:
+			return to.normalized()
+		_path_i += 1
+	return straight
 
 
 func _slow_to_stop(delta: float, rate: float) -> void:

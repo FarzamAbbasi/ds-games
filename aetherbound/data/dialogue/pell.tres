@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "pell"
+lines = "== start
+[quest_ready:second_gate] -> gate_turn_in
+[quest_active:second_gate] -> gate_waiting
+[quest_available:second_gate] -> gate_offer
+[quest_ready:highland_welcome] -> welcome_turn_in
+[quest_active:highland_welcome] -> welcome_waiting
+[quest_available:highland_welcome] -> welcome_offer
+[quest_done:second_gate] -> after_gate
+Pell: Lanterns lit, boots dry. That's a good day up here.
+-> menu
+== welcome_offer
+Pell: Another one through the First Gate. Pell Ashby, Lanternbearers. We map the floors so nobody has to walk them blind.
+Pell: Welcome to the Ironvein Highlands, $name. Iron in the rock, ice in the wind and the dead in the quarry.
+Pell: Two things before you wander. Meet Hadda at the forge; nobody up here lasts without her. Then go and look at the Rustfall Quarry, east along the mine road. Just look.
+* I'll do both. -> end {start_quest:highland_welcome}
+* Later. -> end
+== welcome_waiting
+Pell: Hadda's at the forge, the quarry's east. Come back when you've seen both.
+== welcome_turn_in
+Pell: So you've seen it. Rust-coloured bones, and the big ones in iron. Those weren't there a month ago.
+{complete_quest:highland_welcome}
+Pell: Take those draughts. Hadda will want help with the quarry, and she pays better than I do.
+== gate_offer
+Pell: The quarry's quieter. Good. Now the hard part.
+Pell: North of camp the pass climbs to the Cinder Ridge, and on top of it stands the Second Gate. I want someone who can hold a sword to look at the seal.
+* I'll climb the pass. -> end {start_quest:second_gate}
+* Not yet. -> end
+== gate_waiting
+Pell: North, up the pass, to the Cinder Ridge. Look at the seal and come back in one piece.
+== gate_turn_in
+Pell: Cold, you say? Like it was waiting for something that hasn't happened yet?
+{complete_quest:second_gate}
+Pell: Then we keep mapping, and we keep climbing when it opens. Wear that charm. Hadda made three and she likes you.
+== after_gate
+Pell: The Second Gate's still cold. When it wakes, the Lanternbearers will know first, and you'll be second.
+-> menu
+== menu
+* What is this place? -> place
+* Farewell. -> end
+== place
+Pell: The Spire's second floor. Highlands, an old mine, a tarn that freezes at night. The Cinder Ridge to the north, where the gate is.
+Pell: Rest at the Waystone and it will carry you back down to Dawnhollow whenever you need.
+-> menu
+"

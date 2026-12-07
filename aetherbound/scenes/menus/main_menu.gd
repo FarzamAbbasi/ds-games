@@ -1,5 +1,7 @@
-## Title screen: 3D vignette of the knight on a floating island, main buttons,
-## character creation (name + appearance, previewed live), settings and credits.
+## Title screen: 3D vignette of the knight on a floating island, main buttons (Continue and
+## Load Game appear when there are saves), character creation (name, appearance previewed
+## live, hardcore mode, save slot), the Load Game panel (three slots: load or delete), settings
+## and credits. The Continue / Load / slot controls are built in code (Milestone 7).
 extends Node3D
 
 const SHIELD_KEYS := ["round", "badge", "rectangle", "spike", "none"]
@@ -26,6 +28,17 @@ const WEAPON_NAMES := ["Arming sword", "Greatsword"]
 @onready var credits_back: Button = %CreditsBackButton
 @onready var settings_panel: SettingsPanel = %SettingsPanel
 
+var continue_button: Button
+var load_button: Button
+var load_panel: PanelContainer
+var hardcore_check: CheckBox
+var slot_option: OptionButton
+var slot_warning: Label
+var _slot_rows: VBoxContainer
+var _load_back: Button
+## Slot waiting for a second Delete press, or -1.
+var _confirm_delete := -1
+
 var _t := 0.0
 
 
@@ -40,10 +53,11 @@ func _ready() -> void:
 	_load_appearance_controls(GameState.appearance)
 	name_edit.text = GameState.character_name if GameState.character_name != "Wanderer" else ""
 
-	begin_button.pressed.connect(_show_panel.bind(create_panel))
+	_build_save_controls()
+	begin_button.pressed.connect(_open_create)
 	settings_button.pressed.connect(_open_settings)
 	credits_button.pressed.connect(_show_panel.bind(credits_panel))
-	quit_button.pressed.connect(func() -> void: get_tree().quit())
+	quit_button.pressed.connect(func() -> void: SaveManager.save_and_quit())
 	create_back.pressed.connect(_show_main)
 	credits_back.pressed.connect(_show_main)
 	settings_panel.closed.connect(_show_main)
@@ -73,19 +87,27 @@ func _show_main() -> void:
 	create_panel.visible = false
 	credits_panel.visible = false
 	settings_panel.visible = false
-	begin_button.grab_focus()
+	load_panel.visible = false
+	_confirm_delete = -1
+	_refresh_saves()
+	if continue_button.visible:
+		continue_button.grab_focus()
+	else:
+		begin_button.grab_focus()
 
 
 func _show_panel(panel: Control) -> void:
 	main_buttons.visible = false
 	panel.visible = true
-	if panel == create_panel:
+	if panel == load_panel:
+		_refresh_slot_rows()
+	elif panel == create_panel:
 		name_edit.grab_focus()
 		knight.play_once("Cheer", 0.2)
 		get_tree().create_timer(knight.clip_length("Cheer")).timeout.connect(func() -> void:
 			if is_instance_valid(knight):
 				knight.play("Idle"))
-	else:
+	elif panel == credits_panel:
 		credits_back.grab_focus()
 
 
@@ -120,5 +142,162 @@ func _preview() -> void:
 func _begin_adventure() -> void:
 	if SceneLoader.is_loading():
 		return
-	GameState.start_new_game(name_edit.text, current_appearance())
+	var slot := slot_option.get_selected_id()
+	SaveManager.delete_slot(slot)               # a new climber replaces whatever was there
+	SaveManager.current_slot = slot
+	SaveManager.last_saved_at = 0.0
+	GameState.start_new_game(name_edit.text, current_appearance(), hardcore_check.button_pressed)
 	GameState.enter_floor(1)
+
+
+# --- Saves ---------------------------------------------------------------------------------
+
+func _build_save_controls() -> void:
+	continue_button = Button.new()
+	continue_button.name = "ContinueButton"
+	main_buttons.add_child(continue_button)
+	main_buttons.move_child(continue_button, 0)
+	continue_button.pressed.connect(_continue)
+	load_button = Button.new()
+	load_button.name = "LoadButton"
+	load_button.text = "Load Game"
+	main_buttons.add_child(load_button)
+	main_buttons.move_child(load_button, begin_button.get_index() + 1)
+	# Create panel: hardcore and the slot, above the Enter / Back buttons.
+	var vbox := create_panel.get_node("VBox") as VBoxContainer
+	var buttons_row := vbox.get_node("Buttons")
+	hardcore_check = CheckBox.new()
+	hardcore_check.name = "HardcoreCheck"
+	hardcore_check.text = "Hardcore: one life. If you fall, this save is erased."
+	vbox.add_child(hardcore_check)
+	vbox.move_child(hardcore_check, buttons_row.get_index())
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 14)
+	var slot_label := Label.new()
+	slot_label.text = "Save slot"
+	slot_label.theme_type_variation = &"HeaderSmall"
+	slot_row.add_child(slot_label)
+	slot_option = OptionButton.new()
+	slot_option.name = "SlotOption"
+	slot_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot_option.item_selected.connect(func(_i: int) -> void: _update_slot_warning())
+	slot_row.add_child(slot_option)
+	vbox.add_child(slot_row)
+	vbox.move_child(slot_row, buttons_row.get_index())
+	slot_warning = Label.new()
+	slot_warning.add_theme_color_override("font_color", Color(1.0, 0.7, 0.45))
+	slot_warning.add_theme_font_size_override("font_size", 15)
+	vbox.add_child(slot_warning)
+	vbox.move_child(slot_warning, buttons_row.get_index())
+	# Load panel, placed like the create panel.
+	load_panel = PanelContainer.new()
+	load_panel.name = "LoadPanel"
+	load_panel.visible = false
+	load_panel.position = Vector2(100, 330)
+	load_panel.custom_minimum_size = Vector2(760, 0)
+	create_panel.get_parent().add_child(load_panel)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 14)
+	load_panel.add_child(lv)
+	var header := Label.new()
+	header.text = "Load Game"
+	header.theme_type_variation = &"HeaderMedium"
+	lv.add_child(header)
+	_slot_rows = VBoxContainer.new()
+	_slot_rows.add_theme_constant_override("separation", 12)
+	lv.add_child(_slot_rows)
+	_load_back = Button.new()
+	_load_back.text = "Back"
+	_load_back.pressed.connect(_show_main)
+	lv.add_child(_load_back)
+	load_button.pressed.connect(_show_panel.bind(load_panel))
+
+
+## Show / hide Continue and Load Game to match what's on disk.
+func _refresh_saves() -> void:
+	var latest := SaveManager.latest_slot()
+	continue_button.visible = latest >= 0
+	if latest >= 0:
+		var info := SaveManager.slot_info(latest)
+		continue_button.text = "Continue  ·  %s, level %d" % [str(info.get("name", "?")), int(info.get("level", 1))]
+	var any := false
+	for i in SaveManager.SLOT_COUNT:
+		any = any or SaveManager.has_save(i)
+	load_button.visible = any
+	begin_button.text = "New Climber" if any else "Begin the Ascent"
+
+
+func _continue() -> void:
+	var latest := SaveManager.latest_slot()
+	if latest >= 0 and not SceneLoader.is_loading():
+		SaveManager.load_game(latest)
+
+
+func _open_create() -> void:
+	slot_option.clear()
+	for i in SaveManager.SLOT_COUNT:
+		var info := SaveManager.slot_info(i)
+		var text := "Slot %d  ·  empty" % (i + 1)
+		if info.has("damaged"):
+			text = "Slot %d  ·  damaged save" % (i + 1)
+		elif not info.is_empty():
+			text = "Slot %d  ·  %s, level %d" % [i + 1, str(info.get("name", "?")), int(info.get("level", 1))]
+		slot_option.add_item(text, i)
+	var free := SaveManager.first_free_slot()
+	slot_option.select(free if free >= 0 else 0)
+	hardcore_check.button_pressed = false
+	_update_slot_warning()
+	_show_panel(create_panel)
+
+
+func _update_slot_warning() -> void:
+	var slot := slot_option.get_selected_id()
+	slot_warning.text = "This replaces the climber saved in slot %d." % (slot + 1) if SaveManager.has_save(slot) else ""
+	slot_warning.visible = slot_warning.text != ""
+
+
+func _refresh_slot_rows() -> void:
+	for c in _slot_rows.get_children():
+		_slot_rows.remove_child(c)
+		c.queue_free()
+	var first: Button = null
+	for i in SaveManager.SLOT_COUNT:
+		var row := HBoxContainer.new()
+		row.name = "Slot%d" % (i + 1)
+		row.add_theme_constant_override("separation", 12)
+		var label := Label.new()
+		label.text = SaveManager.describe(i)
+		label.custom_minimum_size = Vector2(500, 0)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_font_size_override("font_size", 16)
+		row.add_child(label)
+		var info := SaveManager.slot_info(i)
+		var load_b := Button.new()
+		load_b.name = "Load"
+		load_b.text = "Load"
+		load_b.disabled = info.is_empty() or info.has("damaged")
+		load_b.pressed.connect(func() -> void:
+			if not SceneLoader.is_loading():
+				SaveManager.load_game(i))
+		row.add_child(load_b)
+		var del := Button.new()
+		del.name = "Delete"
+		del.text = "Confirm delete" if _confirm_delete == i else "Delete"
+		del.disabled = not SaveManager.has_save(i)
+		del.pressed.connect(_delete_pressed.bind(i))
+		row.add_child(del)
+		_slot_rows.add_child(row)
+		if first == null and not load_b.disabled:
+			first = load_b
+	(first if first else _load_back).grab_focus()
+
+
+## Delete needs two presses on the same slot.
+func _delete_pressed(slot: int) -> void:
+	if _confirm_delete != slot:
+		_confirm_delete = slot
+	else:
+		_confirm_delete = -1
+		SaveManager.delete_slot(slot)
+		_refresh_saves()
+	_refresh_slot_rows()

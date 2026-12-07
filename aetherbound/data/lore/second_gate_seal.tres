@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "second_gate_seal"
+title = "The Cold Seal"
+location = "The Cinder Ridge"
+floor_number = 2
+text = "Words run around the Second Gate's arch, so fine they look etched by frost: THE WARDEN OF IRON SLEEPS UNTIL THE CLIMB REMEMBERS IT.
+
+The seal is cold to the touch. Nothing you carry warms it."

@@ -25,6 +25,8 @@ var _lock_events := 0
 
 
 func _ready() -> void:
+	StoryDirector.enabled = false          # cutscenes have their own test (story_test)
+	SaveManager.save_dir = "user://test_saves/"   # never touch real saves
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			_shots = a.trim_prefix("--shots=")
@@ -450,11 +452,15 @@ func _run() -> void:
 	check(_p.is_dead() and _died == 1, "health 0 kills the player (EventBus.player_died)")
 	check(_p.model.current_clip() == "Death_A", "the death animation plays")
 	await wait(1.5)
-	check(_floor.hud.get_node("%DeathOverlay").visible, "the defeat screen appears")
+	check(_floor.death_screen.is_open(), "the death screen appears")
 	await shot("c07_defeat")
 	await tap("attack_light")
 	check(_p.state == Player.State.DEAD, "a defeated player cannot act")
 	await wait(_floor.defeat_respawn_delay)
+	check(_floor.death_screen.has_choices() and _floor.death_screen.choices[0] == "here", "it offers to rise at the Waystone first")
+	check(_p.is_dead(), "and waits for a choice")
+	_floor.death_screen.choose("here")
+	await frames(2)
 	check(not _p.is_dead() and _p.health.current == _p.health.max_health, "the player is revived with full health")
 	check(_p.global_position.distance_to(_floor.spawn_waystone.spawn_point.global_position) < 1.5, "...at the Waystone")
 	check(_respawn_reasons.has("defeated"), "EventBus.player_respawned(\"defeated\") fired")

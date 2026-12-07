@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "hadda"
+lines = "== start
+[quest_ready:rustfall_quarry] -> quarry_turn_in
+[quest_active:rustfall_quarry] -> quarry_waiting
+[quest_available:rustfall_quarry] -> quarry_offer
+[quest_active:highland_welcome, !flag:met_hadda] -> first_meet
+Hadda: The forge is hot and the prices are fair. Mostly.
+-> menu
+== first_meet
+{set_flag:met_hadda}
+Hadda: Pell sent you. Hadda Flint. I make the steel that keeps this camp breathing.
+Hadda: Need a blade, a mantle, a charm? I've got them. Need ore? So do I. Desperately.
+-> menu
+== quarry_offer
+Hadda: Rustfall Quarry used to feed this forge. Now it feeds the dead. Rust-boned Thralls dig at nothing, and Ironbound Sentinels stand over them like foremen.
+Hadda: Break six Thralls, bring down two Sentinels, and carry back four lumps of Ironvein ore. I'll forge you something worth the walk.
+* Consider it done. -> end {start_quest:rustfall_quarry}
+* Not today. -> end
+== quarry_waiting
+Hadda: Six Thralls, two Sentinels, four lumps of ore. The quarry's east along the mine road.
+== quarry_turn_in
+Hadda: Ore! Real ore. Give it here.
+{complete_quest:rustfall_quarry}
+Hadda: That longsword's from the first good pour in a month. Pell was asking for you, too.
+== menu
+* Show me your wares. -> end {shop}
+* Farewell. -> end
+"

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "brannoc"
+lines = "== start
+[quest_ready:north_road] -> turn_in
+[quest_active:north_road] -> waiting
+[quest_available:north_road] -> offer
+[quest_started:first_steps, !quest_done:first_steps] -> first_meet
+Brannoc: Keep your blade loose and your eyes on the treeline.
+-> menu
+== first_meet
+Brannoc: Maren's newest. Good. I'm Brannoc. I hold this gate with eleven guards and a great deal of shouting.
+Brannoc: Out there the dead walk in packs. Thralls are slow but they don't tire. Sentinels carry shields: from the front they'll stop a quick cut, so hit them hard.
+Brannoc: Tell Maren you found me. When you're ready for real work, come back.
+== offer
+Brannoc: The north road is crawling with Hollow Thralls again. Every cart from the mill turns back.
+Brannoc: Put five of them down and the road breathes for a day. The pay's fair.
+* I'll clear the road. -> end {start_quest:north_road}
+* Not yet. -> end
+== waiting
+Brannoc: The road's still choked. Five Thralls, then come back to me.
+== turn_in
+Brannoc: Five fewer. The wagon from the mill made it through this morning.
+{complete_quest:north_road}
+Brannoc: That shield's from my own stores. And Veyra the scholar was asking for someone who can swing a sword. You'll find her by the well.
+== menu
+* What lies beyond the gate? -> beyond
+* Farewell. -> end
+== beyond
+Brannoc: North, the road climbs to Warden's Keep. West, the Ruins of Old Lumen. East, Thornwood. South, Hollowpine. Only fools go anywhere alone.
+-> menu
+"

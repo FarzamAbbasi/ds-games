@@ -13,6 +13,8 @@ var _floor: FloorBase
 
 
 func _ready() -> void:
+	StoryDirector.enabled = false          # cutscenes have their own test (story_test)
+	SaveManager.save_dir = "user://test_saves/"   # never touch real saves
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			_shots = a.trim_prefix("--shots=")

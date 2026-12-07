@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "veyra"
+lines = "== start
+[quest_ready:below_lumen] -> turn_in
+[quest_active:below_lumen] -> waiting
+[quest_available:below_lumen] -> offer
+[quest_available:the_first_gate] -> gate_offer
+[quest_locked:the_first_gate, quest_done:below_lumen] -> gate_later
+[quest_active:the_first_gate] -> gate_waiting
+[quest_ready:the_first_gate] -> gate_waiting
+[quest_done:the_first_gate] -> after
+Veyra: Hm? Unless you can read pre-Spire script, I'm rather busy.
+== offer
+Veyra: Brannoc says you can swing a sword. I need someone who can swing one underground.
+Veyra: Beneath the Ruins of Old Lumen there's a stair. The old builders sealed a crypt down there, older than the Spire itself.
+Veyra: Something in it is awake. A warden, the inscriptions call it. The inner gate is sealed by a lever. Raise it and end whatever guards the deepest hall.
+* I'll go down. -> end {start_quest:below_lumen}
+* What's in it for me? -> pay
+* Not yet. -> end
+== pay
+Veyra: Gold, a blade from my collection, and the knowledge that you did something no one else on this floor has done. I'd lead with the gold.
+* Fine. I'll go. -> end {start_quest:below_lumen}
+* Not yet. -> end
+== waiting
+Veyra: The stair is in the ruins, west of town. Raise the inner gate and face the warden. And take a few draughts with you.
+== turn_in
+Veyra: You came back. That's already more than I expected.
+{complete_quest:below_lumen}
+Veyra: The sabre was found in Old Lumen. It suits you better than my shelf.
+Veyra: The warden was guarding something, $name. The inscriptions speak of a seal on Warden's Keep, and its key was in that crypt.
+{set_flag:keep_unsealed}
+Veyra: The seal is broken now. The Keep's doors will open.
+[quest_available:the_first_gate] -> gate_offer
+-> gate_later
+== gate_later
+Veyra: The Keep is open, but Varkhal is no crypt-thrall. Come back when you've grown stronger.
+== gate_offer
+Veyra: Every floor has a gate, and every gate has a warden. Ours is Varkhal. He hasn't let anyone through since the Spire closed.
+* I'll face him. -> end {start_quest:the_first_gate}
+* What do I need to know? -> gate_lore
+* Not yet. -> end
+== gate_lore
+Veyra: From the inscriptions: the ground burns red before he strikes it. Don't block it, get out of it. He calls the dead when he's hurt. And he does not tire. You will.
+* I'll face him. -> end {start_quest:the_first_gate}
+* Not yet. -> end
+== gate_waiting
+Veyra: Warden's Keep, at the top of the north road. Roll out of the red, and take every draught Orrin will sell you.
+== after
+Veyra: You did it. The stone is singing. I need to start reading about Floor Two.
+"

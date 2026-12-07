@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "highland_mantle"
+display_name = "Highland Mantle"
+description = "Thick grey wool with an oiled outer layer. The wind on the ridge gives up on it eventually."
+kind = 0
+slot = 4
+icon = "cape"
+icon_colour = Color(0.55, 0.6, 0.66, 1)
+weight = 1.6
+value = 120
+required_level = 6
+max_stack = 1
+defense = 4.0
+endurance = 2
+max_stamina = 15.0

@@ -5,7 +5,7 @@
 extends Node
 
 ## A floor scene finished building and the player has been placed in it.
-## Emitted by FloorBase. No listener yet: Milestone 4 quests ("reach Floor N") will use it.
+## Emitted by FloorBase. No listener yet: Milestone 5 ("reach Floor 2") will use it.
 signal floor_entered(floor_data: FloorData)
 
 ## The player walked into / out of a named zone. Emitted by AreaZone, heard by FloorBase.
@@ -31,7 +31,8 @@ signal pause_changed(paused: bool)
 ## Emitted by Player and Enemy. Heard by CombatOverlay (damage numbers) and Hud (target frame).
 signal damage_dealt(target: Node3D, info: DamageInfo)
 
-## An enemy died. Emitted by Enemy. Heard by Hud (toast). Milestone 3 adds XP and loot here.
+## An enemy died. Emitted by Enemy. Heard by Hud (toast), FloorBase (XP, loot) and GameState
+## (quest kill objectives).
 signal enemy_killed(enemy: Node3D)
 
 ## The player locked on to a new target, or released the lock (target = null).
@@ -40,8 +41,9 @@ signal enemy_killed(enemy: Node3D)
 signal lock_target_changed(target: Node3D)
 
 ## A short message for the player (pickups, "Inventory full", "Skill not ready"...).
-## Emitted by Player, LootDrop, FloorBase and CharacterMenu. Heard by Hud (toast / pickup feed).
-## `kind` is "warning" (centre toast), "xp" (gold feed line) or "info" (feed line).
+## Emitted by Player, LootDrop, FloorBase, CharacterMenu, QuestLog, ShopMenu and Chest.
+## Heard by Hud. `kind` is "warning" (centre toast), "xp" (gold feed line), "quest" (blue feed
+## line) or "info" (white feed line).
 signal notice(text: String, kind: String)
 
 ## The player reached a new level. Emitted by FloorBase (from CharacterSheet.leveled_up).
@@ -51,3 +53,61 @@ signal player_leveled_up(level: int)
 ## The player picked something up: `item` with `amount` in the stack, or gold when item is null.
 ## Emitted by LootDrop. Heard by Hud (pickup feed).
 signal loot_picked_up(item: ItemInstance, amount: int)
+
+## The player used an Interactable that has an interact_id (levers, seals...).
+## Emitted by Interactable. Heard by GameState (quest INTERACT objectives).
+signal object_interacted(interact_id: String)
+
+## The player started talking to an NPC. Emitted by Npc. Heard by GameState (quest TALK objectives).
+signal npc_talked(npc_id: String)
+
+## A quest changed. what: "started", "progress", "ready" or "completed".
+## Emitted by QuestLog. Heard by Hud (tracker) and Npc (quest markers).
+signal quest_changed(quest_id: String, what: String)
+
+## A conversation opened or closed. Emitted by DialogueBox. Heard by Hud (hides the prompt and bars).
+signal dialogue_toggled(open: bool)
+
+# --- Bosses (Milestone 5) ------------------------------------------------------------------
+
+## A boss woke and the fight began. Emitter: Boss. Listeners: Hud (boss bar), DungeonBuilder
+## (seals the arena).
+signal boss_engaged(boss: Node3D)
+
+## A boss entered phase `index` (0-based). Emitter: Boss. Listener: Hud.
+signal boss_phase_changed(boss: Node3D, index: int)
+
+## A boss enraged (fight ran too long). Emitter: Boss. Listener: Hud.
+signal boss_enraged(boss: Node3D)
+
+## The fight was abandoned (player died or left) and the boss reset. Emitter: Boss.
+## Listeners: Hud, DungeonBuilder (opens the arena).
+signal boss_reset(boss: Node3D)
+
+## A boss died. Emitter: Boss. Listeners: GameState (defeat flag, floor unlock), Hud (victory
+## banner), DungeonBuilder (opens the arena).
+signal boss_defeated(boss: Node3D)
+
+# --- Story (Milestone 6) -------------------------------------------------------------------
+
+## A world flag was set or cleared. Emitter: GameState.set_flag. Listener: StoryDirector.
+signal flag_changed(flag: String, on: bool)
+
+## A cutscene started / finished (or was skipped). Emitter: CutscenePlayer. Listeners: Hud
+## (hides itself), tests.
+signal cutscene_started(id: String)
+signal cutscene_finished(id: String, skipped: bool)
+
+## A lore stone was read for the first time. Emitter: LoreStone. Listener: Hud (notice via
+## EventBus.notice), journal (reads the flags).
+signal lore_read(lore_id: String)
+
+# --- Saving and death (Milestone 7) ---------------------------------------------------------
+
+## The game was written to a save slot. Emitter: SaveManager. Listeners: Hud ("Saved" mark),
+## PauseMenu (last-saved line, read on open), tests.
+signal game_saved(slot: int, reason: String)
+
+## The death screen made its choice: "here", "town", "load" or "title". Emitter: DeathScreen.
+## Listener: FloorBase (acts on it), tests.
+signal death_choice_made(choice: String)

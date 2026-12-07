@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "ironheart_charm"
+display_name = "Ironheart Charm"
+description = "A nugget of Ironvein ore wrapped in copper wire. Miners swear it keeps the heart steady."
+kind = 0
+slot = 5
+icon = "charm"
+icon_colour = Color(0.75, 0.55, 0.4, 1)
+weight = 0.3
+value = 150
+required_level = 8
+max_stack = 1
+max_health = 30.0
+vitality = 2

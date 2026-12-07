@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "crypt_first"
+lines = "cut @player+0,2.6,-2.5 look @player+0,1.4,6
+shot @player+0,2.6,-2.5 -> 28,4.5,17 5.0 look @player+0,1.4,6 -> 36,1,28
+say The air tastes of old candle smoke and older dust.
+say Iron gates seal the deeper halls. Levers, somewhere, must raise them.
+waitshot
+say Something shifts in the dark, and bone scrapes on stone.
+"

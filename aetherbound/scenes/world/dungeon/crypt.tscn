@@ -1,0 +1,81 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
+[ext_resource type="Resource" path="res://data/floors/crypt.tres" id="2_crypt"]
+[ext_resource type="Script" path="res://scenes/world/dungeon/dungeon_builder.gd" id="3_builder"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_minion.tres" id="4_thrall"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_warrior.tres" id="5_sentinel"]
+[ext_resource type="Resource" path="res://data/enemies/crypt_warden.tres" id="6_warden"]
+[ext_resource type="Resource" path="res://data/loot/crypt_chest.tres" id="7_chest"]
+[ext_resource type="Resource" path="res://data/loot/crypt_gold_chest.tres" id="8_gold"]
+[ext_resource type="Resource" path="res://data/floors/floor_001.tres" id="9_floor1"]
+
+[ext_resource type="Resource" path="res://data/lore/crypt_seal.tres" id="20_lore"]
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="21_lore_script"]
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.015, 0.014, 0.02, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.34, 0.45, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.4
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.08, 0.08, 0.12, 1)
+fog_density = 0.025
+
+[node name="Crypt" type="Node3D"]
+script = ExtResource("1_floor_base")
+floor_data = ExtResource("2_crypt")
+kill_height = -20.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Dungeon" type="Node3D" parent="."]
+script = ExtResource("3_builder")
+layout = "###############
+#######S#######
+######..L######
+######K..######
+#######.#######
+##.....e.....##
+##.P.......P.##
+##c...e.e...a##
+##.P.......P.##
+#######A#######
+#######.#######
+###..T...T..###
+###.P.w.w.P.###
+###b.......R###
+###.P.....P.###
+#######B#######
+#####.....#####
+####.......####
+####...X...####
+####.......####
+#####..g..#####
+###############"
+dungeon_id = "crypt"
+thrall_data = ExtResource("4_thrall")
+sentinel_data = ExtResource("5_sentinel")
+boss_data = ExtResource("6_warden")
+boss_flag = "boss:crypt_warden"
+chest_loot = ExtResource("7_chest")
+gold_chest_loot = ExtResource("8_gold")
+exit_scene = "res://scenes/world/floors/floor_001/floor_001.tscn"
+exit_info = ExtResource("9_floor1")
+exit_arrival = "crypt_exit"
+entrance_arrival = "crypt_entrance"
+zone_name = "The Hollow Crypt"
+zone_description = "Sealed before the Spire was finished"
+lever_interact_ids = {
+"b": "crypt_seal_lever"
+}
+lore_entries = Array[ExtResource("21_lore_script")]([ExtResource("20_lore")])

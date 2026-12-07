@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "orrin"
+lines = "== start
+[quest_started:first_steps, !quest_done:first_steps] Orrin: Maren sent you? Of course she did. She sends me everyone who still has their boots.
+Orrin: Orrin Vale, trader. If it can be carried up a mountain, I sell it.
+-> menu
+== menu
+* Show me your wares. -> end {shop}
+* What sells well? -> tips
+* Goodbye. -> end
+== tips
+Orrin: Bone shards and grave dust, for the chapel and the smith. Spare gear too: anything you can't use, I'll take off your hands.
+Orrin: Draughts are the one thing I never discount. You'll understand why the first time you need one.
+-> menu
+"

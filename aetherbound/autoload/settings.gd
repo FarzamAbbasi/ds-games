@@ -1,4 +1,4 @@
-## Player preferences (controls, camera, video). Saved to user://settings.cfg and applied on startup.
+## Player preferences (controls, camera, video, audio volumes). Saved to user://settings.cfg and applied on startup.
 extends Node
 
 signal changed
@@ -12,6 +12,10 @@ var camera_fov := 70.0
 var fullscreen := false
 var vsync := true
 var show_fps := false
+var master_volume := 0.9
+var music_volume := 0.7
+var sfx_volume := 0.85
+var ambience_volume := 0.7
 
 
 func _ready() -> void:
@@ -49,6 +53,10 @@ func load_settings() -> void:
 	fullscreen = bool(cfg.get_value("video", "fullscreen", fullscreen))
 	vsync = bool(cfg.get_value("video", "vsync", vsync))
 	show_fps = bool(cfg.get_value("video", "show_fps", show_fps))
+	master_volume = clampf(cfg.get_value("audio", "master", master_volume), 0.0, 1.0)
+	music_volume = clampf(cfg.get_value("audio", "music", music_volume), 0.0, 1.0)
+	sfx_volume = clampf(cfg.get_value("audio", "sfx", sfx_volume), 0.0, 1.0)
+	ambience_volume = clampf(cfg.get_value("audio", "ambience", ambience_volume), 0.0, 1.0)
 
 
 func save_settings() -> void:
@@ -60,5 +68,9 @@ func save_settings() -> void:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "show_fps", show_fps)
+	cfg.set_value("audio", "master", master_volume)
+	cfg.set_value("audio", "music", music_volume)
+	cfg.set_value("audio", "sfx", sfx_volume)
+	cfg.set_value("audio", "ambience", ambience_volume)
 	cfg.save(PATH)
 	changed.emit()

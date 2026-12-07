@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StoryEvent" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_event.gd" id="1_e"]
+[ext_resource type="Resource" path="res://data/story/cutscenes/crypt_first.tres" id="2_c"]
+
+[resource]
+script = ExtResource("1_e")
+id = "crypt_first"
+scene_key = "crypt"
+requires_flags = PackedStringArray()
+blocks_flags = PackedStringArray()
+priority = 10
+delay = 0.6
+cutscene = ExtResource("2_c")

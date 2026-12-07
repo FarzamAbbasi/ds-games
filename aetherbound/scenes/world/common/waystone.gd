@@ -1,5 +1,5 @@
 ## Waystone: the glowing crystal at the heart of every town. Players arrive and respawn here.
-## (Milestone 4 adds fast travel between discovered Waystones; Milestone 7 saves at them.)
+## Resting at one (its WaystoneRest interact point) heals and saves the game.
 class_name Waystone
 extends Node3D
 
@@ -24,6 +24,11 @@ func _ready() -> void:
 	platform.shape = cone.create_convex_shape()
 	platform.position.y = 0.52
 	$Body.add_child(platform)
+	var rest := WaystoneRest.new()
+	rest.name = "Rest"
+	rest.waystone = self
+	rest.label = waystone_name
+	add_child(rest)
 
 
 func _process(delta: float) -> void:

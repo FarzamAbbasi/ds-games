@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "intro"
+lines = "fade out 0.01
+shot 70,75,110 -> 18,30,52 9.0 look 0,14,-10 -> 0,13,20
+fade in 2.0
+title THE LAST ASCENT | Floor 1 of 100
+say Forty thousand of us went to sleep in our own beds.
+say We woke here, inside the Spire. A hundred floors of stone and sky, stacked toward a light no one has reached.
+waitshot
+shot 18,30,52 -> 6,15.5,30 5.0 look 0,13,20 -> @player+0,1.3,0
+say There is no way out but up. Every floor has a gate, and every gate has a warden.
+say Some of us stayed and built Dawnhollow at the foot of the first stair. Others climbed.
+waitshot
+say Maren: Another one wakes. Come, climber. Let the stone have a look at you.
+"

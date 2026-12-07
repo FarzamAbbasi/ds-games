@@ -3,12 +3,23 @@
 A 3D fantasy MMORPG-inspired survival adventure, built with **Godot 4.7** and GDScript. Forty thousand
 players are trapped inside a virtual world of one hundred floating floors, and the only way out is up.
 
-**Status:** Milestones 1 (Foundation), 2 (Combat) and 3 (RPG systems) are complete. That covers
-the title screen, character creation, the Floor 1 world, third-person movement and camera, melee
-combat (combos, heavies, block/parry, dodge, stamina, lock-on), two skeleton enemy types with AI,
-XP and levels, attributes, a 40-slot pack with weight, equipment shown on the knight, item rarity,
-loot drops, four skills, healing draughts, a character menu, HUD, pause menu, settings and
-automated tests.
+**Status:** Milestones 1 (Foundation), 2 (Combat), 3 (RPG systems), 4 (World), 5 (Boss),
+6 (Story), 7 (Save + death) and 8 (Polish, audio and expansion) are complete.
+That covers the title screen, character creation, the Floor 1 world, third-person movement and
+camera, melee combat (combos, heavies, block/parry, dodge, stamina, lock-on), two skeleton enemy
+types with AI, XP and levels, attributes, a 40-slot pack with weight, equipment shown on the
+knight, item rarity, loot drops, four skills and healing draughts. Milestone 4 added five NPCs
+with branching dialogue, four quests with a tracker and journal, a merchant, and the Hollow Crypt
+dungeon (navmesh AI, levers, gates, chests, a unique Crypt Warden). Milestone 5 added the Floor 1
+boss: Varkhal, Warden of the First Gate, in Warden's Keep, with three phases, telegraphed
+ground attacks, summons, enrage, a boss bar, epic loot and the Floor 2 unlock. Milestone 6 added the story layer: data-driven story events,
+letterboxed cutscenes with camera rails (the intro, the crypt, the Keep seal, Varkhal and the
+First Gate), a conversation camera, and six lore stones collected in the journal. Milestone 7
+added saving: three slots, autosave, resting at Waystones, Continue and Load Game on the title
+screen, a death screen with choices, and a one-life hardcore mode. Milestone 8 added sound, music and ambience with volume
+settings, particle effects, a day and night cycle, weather, controller-aware button prompts,
+Floor 2 (the Ironvein Highlands: new enemies, NPCs, a smith, three quests) and travel between
+floors by Waystone. There is also a character menu, HUD, pause menu, settings and automated tests.
 See [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Run
@@ -26,6 +37,8 @@ Needs Godot 4.4 or newer (developed and tested on 4.7.2 stable).
 | Zoom | Wheel | D-pad down (cycles near / middle / far) |
 | Sprint / Walk | Shift / Alt | L3 / tilt lightly |
 | Jump / Dodge roll | Space / Ctrl | Cross (A) / Circle (B) |
+| Talk / open / pull / use stairs / use a Waystone (rest, or travel between floors) | E | Cross (A) |
+| Dialogue: continue / pick a choice | E, Space, click / 1–9 or click | Cross / D-pad + Cross |
 | Light / Heavy attack | Left / Right click | R1 / R2 |
 | Block (parry: just before the hit) | hold Q | hold L1 |
 | Lock on / switch target | Tab or middle click / flick mouse | R3 / flick right stick |
@@ -33,6 +46,9 @@ Needs Godot 4.4 or newer (developed and tested on 4.7.2 stable).
 | Drink a healing draught | R | D-pad up |
 | Character and pack | I | Share (Back) |
 | Drop selected item (in the menu) | Delete or X | Triangle |
+| Menu tabs: Character / Journal | Q / E | L1 / R1 |
+| Shop: buy or sell the selected item | double- or right-click | Cross |
+| Cutscene: next line / skip | E, Space / Esc | Cross / Circle |
 | Pause | Esc | Options |
 | Help / FPS / Fullscreen | F1 / F3 / F11 | |
 
@@ -42,7 +58,13 @@ godot --path . res://tests/smoke_test.tscn   # gameplay checks (add: -- --shots=
 godot --path . res://tests/flow_test.tscn    # title → floor → pause → title
 godot --path . res://tests/combat_test.tscn  # combat, enemies, lock-on, defeat
 godot --path . res://tests/rpg_test.tscn     # XP, items, loot, skills, character menu
+godot --path . res://tests/world_test.tscn   # NPCs, dialogue, quests, shop, the Hollow Crypt
+godot --path . res://tests/boss_test.tscn    # Warden's Keep and the Varkhal fight
+godot --path . res://tests/story_test.tscn   # story events, cutscenes, conversation camera, lore
+godot --path . res://tests/save_test.tscn    # save slots, autosave, loading, death screen, hardcore
+godot --path . res://tests/expansion_test.tscn  # audio, effects, day/night, weather, prompts, Floor 2, travel
 # add --headless before --path to run without a window
+# tests save to user://test_saves/, never to your real saves
 ```
 
 ## Docs
@@ -51,10 +73,16 @@ godot --path . res://tests/rpg_test.tscn     # XP, items, loot, skills, characte
 - [docs/MILESTONES.md](docs/MILESTONES.md): what's done, how to test it, known issues, what's next
 
 ## Credits
-- **Characters and environment models:** [KayKit](https://kaylousberg.com) Adventurers, Skeletons
-  and Medieval Hexagon packs by Kay Lousberg, CC0.
+- **Characters and environment models:** [KayKit](https://kaylousberg.com) Adventurers (the knight
+  and the Dawnhollow NPCs), Skeletons, Medieval Hexagon and Dungeon Remastered packs by Kay
+  Lousberg, CC0. They are downloaded from the KayKit GitHub repositories; each asset folder
+  includes the licence.
 - **Title font:** Cinzel, SIL Open Font License 1.1.
-- **Everything else** (terrain, grass, water, clouds, waystones, islands, UI) is original and
-  generated in code.
+- **Audio:** all 48 sound effects, music and ambience loops are original. They are synthesised
+  from code by `tools/make_audio.py` (numpy, SciPy, ffmpeg), and no samples or recordings are
+  used. Re-run the script to regenerate them.
+- **Everything else** is original and generated in code: terrain, grass, water, clouds, weather,
+  particles, waystones, islands, gates, levers, stair arches and the UI. All dialogue, quests and
+  lore are original writing.
 
 Aetherbound is an original work. Its world, characters and story are not based on any existing franchise.

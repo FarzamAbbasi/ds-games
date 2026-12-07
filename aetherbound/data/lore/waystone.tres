@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "waystone"
+title = "The Waystone"
+location = "Dawnhollow, beside the Waystone"
+text = "Carved around the stone's base, in letters worn almost smooth.
+
+THE STAIR IS LONG. THE STONE REMEMBERS YOU. FALL, AND IT WILL CATCH YOU. LEAVE, AND IT WILL WAIT.
+
+Someone has scratched a newer line underneath, in an untidy hand. Day one. Still no way out. Going up."

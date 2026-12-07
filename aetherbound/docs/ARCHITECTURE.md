@@ -77,44 +77,62 @@ Rules:
 aetherbound/
 ├── project.godot              input map, autoloads, physics layers, rendering
 ├── autoload/                  global singletons (registered in project.godot)
-│   ├── event_bus.gd  settings.gd  item_database.gd  game_state.gd  scene_loader.gd
-├── assets/                    imported third-party art (CC0 / OFL), never edited by hand
+│   ├── event_bus.gd  settings.gd  item_database.gd  game_state.gd  scene_loader.gd  story_director.gd  save_manager.gd
+│   └── audio_manager.gd  effects.gd  input_hints.gd
+├── assets/                    imported third-party art (CC0 / OFL) and generated audio, never edited by hand
+│   ├── audio/{sfx,music,ambience}/  48 original .ogg files written by tools/make_audio.py
 │   ├── characters/kaykit/     Knight.glb (+ 70 animations), LICENSE.txt
 │   ├── characters/kaykit_skeletons/  Skeleton_Warrior/Minion.glb, axe, blade, shield (.gltf), LICENSE.txt
+│   ├── characters/kaykit_npcs/       Barbarian, Mage, Rogue, Rogue_Hooded (.glb), LICENSE.txt
 │   ├── environment/kaykit_medieval/   buildings, trees, rocks, clouds (.gltf), LICENSE.txt
+│   ├── environment/kaykit_dungeon/    37 dungeon pieces (.glb), dungeon_texture.png, LICENSE.txt
 │   └── fonts/                 Cinzel.ttf, OFL.txt
 ├── data/                      content as Resources
-│   ├── floors/floor_001.tres
+│   ├── floors/floor_001.tres, floor_002.tres, crypt.tres, keep_hall.tres
+│   ├── dialogue/              maren, orrin, brannoc, ilsabet, veyra; pell, hadda (DialogueData)
+│   ├── quests/                Floor 1: first_steps, north_road, chapel_bones, below_lumen, the_first_gate; Floor 2: highland_welcome, rustfall_quarry, second_gate
+│   ├── merchants/             orrin.tres, hadda.tres (MerchantData)
+│   ├── story/cutscenes/       intro, crypt_first, keep_unsealed, varkhal_wakes, first_gate_open, floor2_arrival (Cutscene)
+│   ├── story/events/          the same six (StoryEvent: scene, required/blocking flags, delay)
+│   ├── lore/                  six on Floor 1; ironvein_camp, rustfall, second_gate_seal on Floor 2 (LoreEntry, with floor_number)
 │   ├── attacks/               18 AttackData files (knight combos/heavies, skill moves, drinking, skeleton swings)
-│   ├── enemies/               skeleton_warrior.tres (Hollow Sentinel), skeleton_minion.tres (Hollow Thrall)
-│   ├── items/                 19 ItemData files (weapons, shields, helmets, cloaks, trinkets, draughts, materials)
-│   ├── loot/                  hollow_thrall.tres, hollow_sentinel.tres (LootTable)
+│   ├── enemies/               skeleton_warrior.tres (Hollow Sentinel), skeleton_minion.tres (Hollow Thrall), crypt_warden.tres,
+│   │                          rustbone_thrall.tres, ironbound_sentinel.tres (Floor 2)
+│   ├── bosses/                first_warden.tres (BossData: Varkhal, 3 BossPhases)
+│   ├── items/                 25 ItemData files (weapons, shields, helmets, cloaks, trinkets, draughts, materials)
+│   ├── loot/                  one LootTable per enemy and chest kind, Floors 1 and 2
 │   └── skills/                gale_thrust, whirling_ember, second_wind, sundering_quake (SkillData)
-├── scripts/data/              Resource class definitions: FloorData, EnemyData
+├── scripts/data/              Resource class definitions: FloorData, EnemyData, BossData, BossPhase
 ├── scripts/combat/            AttackData, DamageInfo, HealthComponent, StaminaComponent, Hitbox, Hurtbox, HitStop
-├── scripts/rpg/               Rarity, ItemData, ItemInstance, LootTable, SkillData, CharacterSheet
+├── scripts/rpg/               Rarity, ItemData, ItemInstance, LootTable, SkillData, CharacterSheet, MerchantData
+├── scripts/quest/             QuestObjective, QuestData, QuestLog
+├── scripts/dialogue/          DialogueData, DialogueRunner, GameDialogueContext
+├── scripts/story/             Cutscene (script parser), StoryEvent, LoreEntry
 ├── shaders/                   terrain_stylized, grass_blades, water_stylized, cloud_sea
 ├── scenes/
 │   ├── characters/common/     character_model.gd (base: play / play_once / flash)
 │   ├── characters/knight/     knight_model.tscn/.gd   (shared visual)
-│   ├── characters/enemies/    enemy.tscn/.gd (generic AI), skeleton/ (model scenes + skeleton_model.gd)
+│   ├── characters/enemies/    enemy.tscn/.gd (generic AI), boss.tscn/.gd, skeleton/ (model scenes + skeleton_model.gd)
 │   ├── characters/player/     player.tscn/.gd, camera_rig.gd
+│   ├── characters/npcs/       npc.tscn/.gd (an Interactable), npc_model.gd, five npc_*_model.tscn
 │   ├── menus/                 main_menu.tscn/.gd
 │   ├── ui/                    hud, compass, stat_bar, combat_overlay, action_bar, item_icon,
-│   │                          character_menu, pause_menu, settings_panel, loading_screen, aether_theme.tres
+│   │                          character_menu (+ journal), pause_menu, settings_panel, loading_screen,
+│   │                          dialogue_box, shop_menu, boss_bar, cutscene_player, death_screen, waystone_menu, aether_theme.tres
 │   └── world/
 │       ├── common/            reusable world pieces: floor_base, island_terrain, prop_scatter,
 │       │                      grass_field, floating_island, area_zone, waystone, point_of_interest,
-│       │                      solid_props, enemy_spawner, loot_drop
-│       └── floors/floor_001/  floor_001.tscn
-├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test
+│       │                      solid_props, enemy_spawner, loot_drop, interactable, aoe_telegraph,
+│       │                      atmosphere (day/night and weather)
+│       ├── interactables/     chest, gate, lever, scene_door, lore_stone, waystone_rest (built in code)
+│       ├── dungeon/           dungeon_builder.gd, crypt.tscn (the Hollow Crypt), keep_hall.tscn (Varkhal's arena)
+│       └── floors/            floor_001/floor_001.tscn, floor_002/floor_002.tscn (the Ironvein Highlands)
+├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test
+├── tools/                     make_audio.py (synthesises every sound), make_floor2.py (writes Floor 2's scene and data)
 └── docs/                      this file, MILESTONES.md
 ```
 
 Planned folders (created when their milestone starts, not before):
-- `scenes/characters/npcs/`
-- `data/quests/`, `data/dialogue/`
-- `autoload/save_manager.gd`
 
 ---
 
@@ -122,14 +140,19 @@ Planned folders (created when their milestone starts, not before):
 
 | Name | File | Responsibility |
 |---|---|---|
-| `EventBus` | autoload/event_bus.gd | Signals: `floor_entered`, `zone_entered/exited`, `current_zone_changed`, `player_respawned`, `player_died`, `pause_changed`, `damage_dealt`, `enemy_killed`, `lock_target_changed`, `notice`, `player_leveled_up`, `loot_picked_up`. Each signal's comment names its emitter and listeners. |
+| `EventBus` | autoload/event_bus.gd | Signals: `floor_entered`, `zone_entered/exited`, `current_zone_changed`, `player_respawned`, `player_died`, `pause_changed`, `damage_dealt`, `enemy_killed`, `lock_target_changed`, `notice`, `player_leveled_up`, `loot_picked_up`, plus the quest, dialogue, boss, story and save signals added in Milestones 4–7. Each signal's comment names its emitter and listeners. |
 | `Settings` | autoload/settings.gd | Mouse/stick sensitivity, invert Y, FOV, fullscreen, V-Sync, FPS display. Saved to `user://settings.cfg`. Handles F11 / F3 globally. |
 | `ItemDB` | autoload/item_database.gd | Loads every `ItemData` in `data/items/` at startup (works in exported builds: `.remap` names are handled). `get_item(id)`, `all_items()`, `count()`. Save data stores item ids and looks them up here. |
-| `GameState` | autoload/game_state.gd | Character name and appearance, `character` (the `CharacterSheet`), current/highest floor, play time. `start_new_game` builds the sheet with the starting kit picked in character creation. `enter_floor(n)` loads `data/floors/floor_%03d.tres` and asks SceneLoader to switch. Plain data only (`CharacterSheet.to_dict()`), so Milestone 7 can serialize it directly. |
+| `GameState` | autoload/game_state.gd | Character name and appearance, `character` (the `CharacterSheet`), current/highest floor, play time. `start_new_game` builds the sheet with the starting kit picked in character creation. `enter_floor(n)` loads `data/floors/floor_%03d.tres` and asks SceneLoader to switch. Plain data only: `to_save_dict()` / `load_save_dict()` serialize the whole run for SaveManager. Also holds `hardcore`, run `stats` and `pending_transform` (the spot a loaded save puts the player). |
 | `SceneLoader` | autoload/scene_loader.gd | `change_scene(path, floor_data)`: fades in the loading screen, loads on a background thread, swaps the scene, fades out. Exactly one floor in memory. |
+| `SaveManager` | autoload/save_manager.gd | Three JSON save slots with `.tmp` / `.bak` safe writes; autosave requests from EventBus signals; `save_game`, `load_game`, `read_slot`, `slot_info`, `describe`, `latest_slot`, `first_free_slot`, `delete_slot`; deletes a hardcore slot on death; saves when the window closes. See section 9. |
+| `AudioManager` | autoload/audio_manager.gd | Music, SFX, Ambience and UI buses (volumes from Settings). Pooled 3D (24) and 2D (10) voices: `play(sound)`, `play_at(sound, pos)`, numbered variants (`hit_1`, `hit_2` …) picked at random. `play_music` / `play_ambience` cross-fade; floor music follows `FloorData.music_town` / `music_wild` by safe zone, and the boss theme follows `boss_engaged`. Rain loop via `set_weather_sound`. Every Button clicks. Plays nothing on the Dummy driver (headless), but still records `recent` for tests. |
+| `Effects` | autoload/effects.gd | Short CPUParticles3D bursts that free themselves: `sparks`, `dust`, `burst`, `level_up`, `rest_swirl`, `bone_dust`. Listens to EventBus for hits, level-ups and deaths. One generated soft-dot texture is shared by every effect. |
+| `InputHints` | autoload/input_hints.gd | Remembers the last input device (keyboard / xbox / playstation / nintendo) and gives `label(action)` (“E”, “A”, “Cross”, “LB” …). UIs re-label on `device_changed`. |
+| `StoryDirector` | autoload/story_director.gd | Loads every `StoryEvent` and `LoreEntry`. On `floor_entered` / `flag_changed` it queues eligible events (scene, required and blocking flags, not yet done), and plays each one once through the floor's `CutscenePlayer` when no dialogue, shop, menu, pause, load or death is in the way. Marks `story:<id>` before playing, so skipping can't replay it. `enabled = false` turns it off for tests. |
 
 Order matters: `GameState` references `SceneLoader` at call time only, so load order is not an issue.
-The order in project.godot is EventBus, Settings, ItemDB, GameState, SceneLoader. ItemDB must come
+The order in project.godot is EventBus, Settings, ItemDB, GameState, SceneLoader, StoryDirector, SaveManager, AudioManager, Effects, InputHints. ItemDB must come
 before GameState, whose `_ready()` builds a default character from items.
 
 ---
@@ -303,7 +326,6 @@ Hud (CanvasLayer) hud.gd
 | AreaZone | `body_entered/exited` → `EventBus.zone_entered/exited` | FloorBase (zone stack) |
 | FloorBase | `EventBus.current_zone_changed(zone, previous)` | Hud (label, banner), Player (`in_safe_zone`) |
 | FloorBase | `EventBus.player_respawned("fell" / "defeated")` | Hud (toast, hide defeat screen) |
-| Player | `EventBus.player_died` | FloorBase (revive after 4 s), Hud (defeat screen) |
 | Player, Enemy | `EventBus.damage_dealt(target, info)` | CombatOverlay (numbers), Hud (target memory) |
 | Enemy | `EventBus.enemy_killed(enemy)` | Hud (toast), FloorBase (XP and loot) |
 | CharacterSheet | `changed` | Player (`_apply_sheet`), Hud (XP bar), CharacterMenu (refresh while open) |
@@ -312,13 +334,25 @@ Hud (CanvasLayer) hud.gd
 | LootDrop | `EventBus.loot_picked_up(item, amount)` | Hud (pickup feed) |
 | Player, LootDrop, FloorBase | `EventBus.notice(text, kind)` | Hud ("warning" → toast, "xp" / "info" → feed) |
 | Enemy | `died(enemy)` | EnemySpawner (respawn timer) |
-| Player | `EventBus.lock_target_changed(target)` | No listener yet (the HUD reads `player.lock_target` each frame; Milestone 8 audio) |
+| Player | `EventBus.lock_target_changed(target)` | No listener yet (the HUD reads `player.lock_target` each frame) |
 | Hitbox | `hit_landed(hurtbox, info)` | Player (hit-stop, camera shake) |
 | HealthComponent | `changed`, `died` | Hud (bar), Player / Enemy (death) |
 | StaminaComponent | `changed`, `exhausted` | Hud (bar, flash when empty) |
 | CameraRig | `target_switch_requested(direction)` | Player (switch lock target) |
 | SettingsPanel | `closed` | PauseMenu / MainMenu (show their buttons again) |
-| Buttons | `pressed` | connected in each menu's `_ready()` |
+| GameState | `EventBus.flag_changed(flag, on)` (only on a real change) | StoryDirector (re-check events) |
+| CutscenePlayer | `EventBus.cutscene_started(id)` / `cutscene_finished(id, skipped)` | No listener yet (tests; the player hides the HUD and freezes the player itself) |
+| LoreStone | `EventBus.lore_read(lore_id)` | No listener yet (the Journal reads `lore:<id>` flags when it opens) |
+| Boss | `EventBus.boss_engaged / boss_reset / boss_defeated` (+ `boss_phase_changed`, `boss_enraged`) | BossBar, Hud (victory banner), DungeonBuilder (arena gates), Chest (appear), GameState (flag, floor unlock) |
+| DialogueBox | calls `CameraRig.frame_conversation(point)` / `end_conversation()` | CameraRig (over-the-shoulder framing) |
+| SaveManager | `EventBus.game_saved(slot, reason)` | Hud (Saved mark), tests |
+| DeathScreen | `EventBus.death_choice_made(choice)` | FloorBase (rise, travel, load or title) |
+| Player | `EventBus.player_died` | FloorBase (XP penalty, death screen), SaveManager (hardcore delete), GameState (stats) |
+| EventBus floor, zone and boss signals | `floor_entered`, `current_zone_changed`, `boss_engaged/reset/defeated` | AudioManager (music and ambience) |
+| EventBus combat and reward signals | `damage_dealt`, `player_leveled_up`, `enemy_killed`, `loot_picked_up`, quest signals | AudioManager (sounds), Effects (sparks, level-up, bone dust) |
+| InputHints | `device_changed(device)` | Hud, CutscenePlayer, DialogueBox, ShopMenu, CharacterMenu (re-label prompts) |
+| WaystoneRest | opens `FloorBase.waystone_menu` (WaystoneMenu) | WaystoneMenu: Rest, `travel(n)` → `GameState.enter_floor(n)` |
+| Buttons | `pressed` | connected in each menu's `_ready()`; AudioManager adds a click to each through `node_added` |
 
 To connect in the editor instead: select the node → **Node** dock → **Signals** → double-click the
 signal → pick the receiver → Connect. Delete the matching `.connect()` line in the code, or the
@@ -352,7 +386,11 @@ handler will run twice.
 
 Menus use Godot's built-in `ui_*` actions, so the D-pad and Cross/A work there automatically.
 Triangle is both skill 2 and item_drop: the character menu pauses the game, so they never clash.
-Reserved for Milestone 4: `interact` (E / a free button, decided with the NPC work).
+| interact | E | Cross / A (button 0, shared with jump: interact wins when something is in reach) |
+| menu_tab_prev / menu_tab_next (character menu) | Q / E | L1 (9) / R1 (10) |
+
+Shared buttons never clash. While the character menu or shop is open the game is paused, and the
+dialogue box disables player input.
 
 ## 7. Physics layers
 | Layer | Name | Used by |
@@ -360,9 +398,10 @@ Reserved for Milestone 4: `interact` (E / a free button, decided with the NPC wo
 | 1 | world | terrain, buildings, trees, rocks, waystones |
 | 2 | player | Player body |
 | 3 | enemies | Enemy bodies |
-| 4 | interactables | (M4) NPCs, chests, doors |
+| 4 | interactables | reserved. Interactables are found by group ("interactable") and distance, not physics |
 | 5 | triggers | AreaZone (mask = player) |
 | 6 | hurtboxes | Hurtbox areas; Hitbox shape queries use mask 6. Teams prevent friendly fire. |
+| 7 | navmesh source | dungeon floors, walls, props and chests. `DungeonBuilder` bakes the navmesh from this layer only, so gates (layer 1 only) don't cut paths. |
 
 ---
 
@@ -410,41 +449,114 @@ Already in use:
   | Stamina regen | × (1 + 0.04 × (AGI − 5)) |
   | Carry capacity | 50 + 3 × STR |
 
-Planned. Each gets a `class_name` script and `.tres` files in `data/`:
-- `BossData`:
-  - `BossPhase` list (health threshold, attack pattern weights, enrage timer), arena scene, rewards
-- `QuestData`:
-  - objectives (kill N of id, collect item, reach zone, talk to NPC, escort), rewards, prerequisites
-  - Progress advances from `EventBus` events such as `enemy_killed`, `item_picked`, `zone_entered`.
+Added in Milestone 4:
+- `QuestData` + `QuestObjective`:
+  - objectives: KILL enemy id, COLLECT item id (counted live from the pack), REACH zone name, TALK
+    npc id, INTERACT interact id
+  - giver and turn-in NPC (an empty turn-in completes the quest on the spot), prerequisite, minimum
+    level
+  - rewards: XP, gold, items with counts, minimum rarity
+- `QuestLog` (RefCounted, `GameState.quests`): states LOCKED / AVAILABLE / ACTIVE / READY / DONE,
+  progress, `start` / `complete`, and `to_dict` / `from_dict`. GameState forwards EventBus
+  `enemy_killed`, `current_zone_changed`, `npc_talked` and `object_interacted` to it, and pack
+  changes from the sheet.
 - `DialogueData`:
-  - nodes with lines, speaker, choices and conditions (quest state, story flags)
+  - a text script parsed into nodes
+  - `DialogueRunner` plays it and is UI-independent
+  - `GameDialogueContext` answers its conditions and performs its actions against GameState
+  - The format is documented at the top of `dialogue_data.gd`.
+- `MerchantData`: stock, buy multiplier, sell ratio, which item kinds it buys.
+- `GameState.world_flags`: string flags for opened chests (`chest:<scene>:<id>`), pulled levers
+  (`lever:<scene>:<id>`), dead unique enemies (`boss:<id>`) and anything dialogue sets.
+- **Scene travel:** `GameState.travel(scene, info, arrival)` loads another scene of the floor.
+  FloorBase places the player at the `SceneDoor` whose `arrival_id` matches.
+- **Dungeons:** `DungeonBuilder` turns an ASCII layout into a level with KayKit Dungeon pieces,
+  spawners, chests, levers, gates, a zone and a baked navmesh. The legend is in the script header.
+
+Added in Milestone 5:
+- `BossData` (extends EnemyData):
+  - title, `BossPhase` list, enrage time and multipliers, arena radius, defeat flag, floor it
+    unlocks
+  - clips for dormant, awaken, roar, slam and cast
+- `BossPhase`:
+  - health threshold
+  - speed, damage and cooldown multipliers, and the phase's melee attacks
+  - slam (radius, telegraph, damage), nova (count, radius, telegraph, interval, damage)
+  - summons, aura colour
+- `Boss` (`scenes/characters/enemies/boss.gd`, extends Enemy): dormant, awaken, phases, specials,
+  enrage, reset, defeat. EnemySpawner picks `boss.tscn` for BossData.
+- `AoeTelegraph`: a ground circle that fills over its delay, then deals an unblockable hit.
+- EventBus `boss_*` signals feed the HUD `BossBar`, the DungeonBuilder arena gates and GameState
+  (flag and floor unlock).
+
+Added in Milestone 8:
+- `FloorData` gains `music_town`, `music_wild`, `ambience`, `footsteps` (grass / stone),
+  `outdoors` (day/night and weather apply) and `weather_weights` ({clear, cloudy, rain, mist}).
+- `Atmosphere` (`scenes/world/common/atmosphere.gd`, added by FloorBase on outdoor floors):
+  - It copies the floor's Environment and authored sun, then sets the light, sky and fog every
+    frame from `GameState.time_of_day` (1 real minute = 1 game hour) and `GameState.weather`.
+  - Daylight is a smoothstep of the sun's height, with golden hours around 6:30 and 17:30.
+  - Weather rolls every 3–6 minutes from the floor's weights and blends over several seconds.
+    Rain is a CPUParticles3D that follows the camera.
+- `CharacterModel.tint` multiplies an overlay over every mesh, so enemy variants such as
+  Rustbone and Ironbound reuse the skeleton models.
+- `LoreEntry.floor_number`: the journal counts unread entries for the current floor only.
+- **New floors:** a scene that extends the FloorBase template (terrain plateaus, paths, zones,
+  spawners, NPCs, a Waystone, a SceneDoor gate) plus a `floor_NNN.tres`. Floor 2 is written by
+  `tools/make_floor2.py`, which can be used as the pattern for Floors 3+.
 
 ---
 
-## 9. Save system (Milestone 7, designed now)
+## 9. Save system (Milestone 7, built)
 
-`SaveManager` autoload. One file per character: `user://saves/<slot>.json`.
-- **Format:** JSON with a `"version"` field. A table of migration functions upgrades old saves.
-- **What is stored:**
-  - GameState: character, floor, story flags, play time
-  - player transform, level, XP and attributes
-  - inventory, equipment, skills and quest states (ids, not node paths)
-- **Corruption protection:**
-  1. Write to `<slot>.json.tmp`, flush and close.
-  2. Rename the previous file to `<slot>.json.bak`.
-  3. Rename `.tmp` → `.json`. A crash at any point leaves at least one valid file.
-  4. Store a SHA-256 of the payload. Reject and fall back to `.bak` if it doesn't match.
-  5. Validate types and ranges on load. Never `str_to_var` untrusted data, which can create objects.
-- **When it autosaves:**
-  - at Waystones
-  - on floor change
-  - after boss kills and quest turn-ins
-  - every 5 minutes in safe zones
-  - on quit
-- **Hardcore:**
-  - single slot, autosave only, and the save is deleted (moved to a "Memorial" record) on death
-  - The death screen shows character statistics either way.
-  - Normal mode respawns at the last Waystone with a small durability/XP penalty.
+The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slot_3.json`.
+- **Format:** JSON (never `str_to_var`, which can create objects).
+
+  ```
+  {
+    "version": 1,
+    "saved_at": <unix time>,
+    "reason": "arrived" | "quest" | "level" | "boss" | "story" | "timer" | "waystone" | "quit" | "manual",
+    "summary": {name, level, floor, place, play_time, hardcore, gold},   // read by the title screen
+    "game":    GameState.to_save_dict(),   // character sheet, quests, flags, floors, play time, stats, time of day, weather
+    "location": {scene, info (FloorData path), position [x,y,z], yaw}
+  }
+  ```
+
+  Items, quests and floors are stored by id and rebuilt through ItemDB and QuestLog. Unknown ids
+  are dropped, and numbers are clamped (`load_save_dict`, `CharacterSheet.from_dict`,
+  `QuestLog.from_dict`).
+- **Safe writes:**
+  1. Write `slot_N.json.tmp`.
+  2. Rename the previous `slot_N.json` to `.bak`.
+  3. Rename `.tmp` → `.json`.
+
+  `read_slot` tries the main file, then `.bak`. A file that fails JSON or the structure checks
+  counts as damaged.
+- **When it saves:**
+  - on `floor_entered` (every scene arrival)
+  - when a quest starts or completes, on level-up, a boss kill, or the end of a cutscene
+  - every 5 minutes spent in a safe zone
+  - resting at a Waystone (`WaystoneRest`)
+  - Save and Return to Title, Save and Quit, and the window's close button
+    (`NOTIFICATION_WM_CLOSE_REQUEST`, with auto-accept-quit off)
+
+  Requests close together merge into one write (at least 1.5 s apart). Nothing is written while
+  `current_slot == -1` (a scene run from the editor, or tests), while dead, or while loading.
+- **Position:** FloorBase records the last spot where the player stood on the ground, alive and
+  outside a cutscene (`safe_transform()`). Loading sets `GameState.pending_transform`, and the
+  next FloorBase puts the player exactly there.
+- **Death** (FloorBase → DeathScreen → `EventBus.death_choice_made`):
+  - **Normal:** the XP penalty is taken at once. The choices are:
+    - rise at the Waystone or the entrance
+    - return to the floor's town (from a dungeon)
+    - load the last save
+    - go to the title
+  - **Hardcore:** SaveManager deletes the slot as `player_died` fires. The screen shows the run's
+    statistics, and the only choice is the title.
+- **Not built** from the original design: a SHA-256 checksum, a table of version migrations (only
+  v1 exists), and a hardcore "memorial" record.
+- **Tests** set `SaveManager.save_dir = "user://test_saves/"`.
 
 ## 10. Multiplayer path (Milestone 9, designed now)
 
@@ -488,11 +600,11 @@ Planned. Each gets a `class_name` script and `.tres` files in `data/`:
 | 1 | Foundation | ✅ Title, character creation, Floor 1 world, third-person movement/camera, HUD, pause, settings, tests |
 | 2 | Combat | ✅ Light combos and heavies (1H and 2H), block/parry, dodge i-frames, stamina, health, hit reactions, two skeleton enemy types with full AI, lock-on, damage numbers, hit-stop, defeat and respawn |
 | 3 | RPG systems | ✅ XP/levels, attributes, derived stats, 40-slot pack with weight, 5 equipment slots shown on the knight, rarity (Common → Mythic), loot tables and world drops, 4 data-driven skills, healing draughts, character menu |
-| 4 | World | Dawnhollow NPCs with dialogue, merchant, quests + tracker, first dungeon (KayKit Dungeon pack, CC0), interactables |
-| 5 | Boss | Floor 1 boss at Warden's Keep: phases, AoE, enrage, boss bar, rewards, unlock Floor 2 |
-| 6 | Story | Dialogue system, cutscenes (AnimationPlayer + camera rails), story flags and events |
-| 7 | Save + death | SaveManager, autosave, death screen, hardcore mode |
-| 8 | Expansion | Floors 2-5 from the template, new monsters and bosses, day/night, weather, visual polish |
+| 4 | World | ✅ Five Dawnhollow NPCs with branching dialogue, merchant, 4 quests + tracker + journal, the Hollow Crypt (KayKit Dungeon pack, navmesh, levers, gates, chests, a unique Warden), walk-while-blocking blend |
+| 5 | Boss | ✅ Varkhal at Warden's Keep: dormant/awaken, 3 phases, telegraphed slam and nova, summons, enrage, reset, boss bar, arena gate, epic loot, Floor 2 unlock |
+| 6 | Story | ✅ Data-driven story events and cutscenes (camera rails, letterbox, titles, subtitles, skip), a conversation camera, six lore stones in the journal, Floor 1's five story beats |
+| 7 | Save + death | ✅ Three JSON slots with backups, autosave, Waystone rest, Continue and Load Game, a death screen with choices, hardcore mode |
+| 8 | Expansion | ✅ Original synthesised sound, music and ambience with volume settings, particle effects, day/night, weather, device-aware prompts, Floor 2 (Ironvein Highlands: two enemy variants, NPCs, a smith, three quests, lore), Waystone travel. Floors 3–5 and a Floor 2 boss are not built yet. |
 | 9 | Multiplayer | Prototype authoritative server, shared town, parties, then guilds and trading |
 
 ---

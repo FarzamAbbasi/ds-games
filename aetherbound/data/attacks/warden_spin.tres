@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "Gatewarden Whirl"
+animation = "2H_Melee_Attack_Spin"
+anim_speed = 0.95
+damage_multiplier = 1.2
+poise_damage = 45.0
+knockback = 7.0
+is_heavy = true
+stamina_cost = 0.0
+hit_stop = 0.06
+hit_start = 0.2
+hit_end = 0.46
+recovery_end = 0.7
+lunge_distance = 0.6
+tracking = false
+reach = 6.4
+width = 6.4
+height = 3.0
+offset = -3.2

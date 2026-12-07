@@ -1,4 +1,4 @@
-[gd_scene load_steps=58 format=3]
+[gd_scene load_steps=78 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
 [ext_resource type="Resource" path="res://data/floors/floor_001.tres" id="2_floor_001"]
@@ -40,6 +40,26 @@
 [ext_resource type="Resource" path="res://data/enemies/skeleton_warrior.tres" id="61_warrior"]
 [ext_resource type="Resource" path="res://data/enemies/skeleton_minion.tres" id="62_minion"]
 
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc.tscn" id="70_npc"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_mage_staff_model.tscn" id="71_m_mage_staff"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_rogue_model.tscn" id="72_m_rogue"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_barbarian_model.tscn" id="73_m_barb"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_mage_model.tscn" id="74_m_mage"]
+[ext_resource type="PackedScene" path="res://scenes/characters/npcs/npc_rogue_hooded_model.tscn" id="75_m_hooded"]
+[ext_resource type="Resource" path="res://data/dialogue/maren.tres" id="76_d_maren"]
+[ext_resource type="Resource" path="res://data/dialogue/orrin.tres" id="77_d_orrin"]
+[ext_resource type="Resource" path="res://data/dialogue/brannoc.tres" id="78_d_brannoc"]
+[ext_resource type="Resource" path="res://data/dialogue/ilsabet.tres" id="79_d_ilsabet"]
+[ext_resource type="Resource" path="res://data/dialogue/veyra.tres" id="80_d_veyra"]
+[ext_resource type="Resource" path="res://data/merchants/orrin.tres" id="81_shop_orrin"]
+[ext_resource type="Script" path="res://scenes/world/interactables/scene_door.gd" id="82_scene_door"]
+[ext_resource type="Resource" path="res://data/floors/crypt.tres" id="83_crypt"]
+[ext_resource type="Resource" path="res://data/floors/keep_hall.tres" id="84_keep_hall"]
+[ext_resource type="Script" path="res://scenes/world/interactables/lore_stone.gd" id="85_lore_stone"]
+[ext_resource type="Resource" path="res://data/lore/waystone.tres" id="86_lore_waystone"]
+[ext_resource type="Resource" path="res://data/lore/lumen_founding.tres" id="87_lore_lumen_founding"]
+[ext_resource type="Resource" path="res://data/lore/lumen_lamplighter.tres" id="88_lore_lumen_lamplighter"]
+[ext_resource type="Resource" path="res://data/lore/north_road.tres" id="89_lore_north_road"]
 [sub_resource type="FastNoiseLite" id="s1"]
 frequency = 0.012
 fractal_octaves = 4
@@ -188,6 +208,7 @@ script = ExtResource("13_solid_props")
 
 [node name="Waystone" parent="Dawnhollow" instance=ExtResource("14_waystone")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 20)
+waystone_name = "Dawnhollow Waystone"
 
 [node name="Market" parent="Dawnhollow" instance=ExtResource("15_building_market_bl")]
 transform = Transform3D(6.8944, 0, -5.7851, 0, 9, 0, 5.7851, 0, 6.8944, 16.71, 12, 0.08)
@@ -581,3 +602,100 @@ enemy_data = ExtResource("62_minion")
 count = 2
 spawn_radius = 6.0
 leash_radius = 30.0
+
+[node name="NPCs" type="Node3D" parent="."]
+
+[node name="Maren" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, 3.5, 13, 23.5)
+npc_id = "maren"
+display_name = "Elder Maren"
+title = "Keeper of the Waystone"
+dialogue = ExtResource("76_d_maren")
+model_scene = ExtResource("71_m_mage_staff")
+
+[node name="Orrin" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(0.7612, 0, 0.6485, 0, 1, 0, -0.6485, 0, 0.7612, 11.5, 13, 6.5)
+npc_id = "orrin"
+display_name = "Orrin Vale"
+title = "Trader"
+dialogue = ExtResource("77_d_orrin")
+model_scene = ExtResource("72_m_rogue")
+merchant = ExtResource("81_shop_orrin")
+
+[node name="Brannoc" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(0.9952, 0, 0.0976, 0, 1, 0, -0.0976, 0, 0.9952, 2.5, 13, -5.5)
+npc_id = "brannoc"
+display_name = "Captain Brannoc"
+title = "Captain of the Gate"
+dialogue = ExtResource("78_d_brannoc")
+model_scene = ExtResource("73_m_barb")
+
+[node name="Ilsabet" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(0.9341, 0, -0.3571, 0, 1, 0, 0.3571, 0, 0.9341, -6.5, 13, 3.0)
+npc_id = "ilsabet"
+display_name = "Sister Ilsabet"
+title = "Chapel Warden"
+dialogue = ExtResource("79_d_ilsabet")
+model_scene = ExtResource("74_m_mage")
+
+[node name="Veyra" parent="NPCs" instance=ExtResource("70_npc")]
+transform = Transform3D(-0.8742, 0, 0.4856, 0, 1, 0, -0.4856, 0, -0.8742, 5.0, 13, 29.0)
+npc_id = "veyra"
+display_name = "Veyra Quill"
+title = "Scholar"
+dialogue = ExtResource("80_d_veyra")
+model_scene = ExtResource("75_m_hooded")
+
+[node name="CryptStair" type="Node3D" parent="RuinsOfOldLumen" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1, 0, 1.0000, 0, 0.0000, -124, 17, -6)
+script = ExtResource("82_scene_door")
+prompt = "Descend"
+label = "Crypt Stair"
+interact_id = "crypt_stair"
+target_scene = "res://scenes/world/dungeon/crypt.tscn"
+target_info = ExtResource("83_crypt")
+target_arrival = "crypt_entrance"
+arrival_id = "crypt_exit"
+style = "descent"
+terrain = NodePath("../../Terrain")
+
+[node name="KeepDoor" type="Node3D" parent="WardensKeep" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 32, -119.5)
+script = ExtResource("82_scene_door")
+prompt = "Enter"
+label = "Warden's Keep"
+interact_id = "keep_door"
+target_scene = "res://scenes/world/dungeon/keep_hall.tscn"
+target_info = ExtResource("84_keep_hall")
+target_arrival = "keep_entrance"
+arrival_id = "keep_exit"
+style = "doorway"
+required_flag = "keep_unsealed"
+locked_text = "The doors are bound by a seal of pale light. Something below the ruins holds its key."
+terrain = NodePath("../../Terrain")
+
+[node name="LoreStones" type="Node3D" parent="."]
+
+[node name="WaystoneLore" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(0.6585, 0, -0.7526, 0, 1, 0, 0.7526, 0, 0.6585, -4.0, 20, 16.5)
+script = ExtResource("85_lore_stone")
+entry = ExtResource("86_lore_waystone")
+terrain = NodePath("../../Terrain")
+
+[node name="FoundingStone" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(-0.8480, 0, 0.5300, 0, 1, 0, -0.5300, 0, -0.8480, -110.0, 20, -17.0)
+script = ExtResource("85_lore_stone")
+entry = ExtResource("87_lore_lumen_founding")
+terrain = NodePath("../../Terrain")
+
+[node name="LamplighterStone" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(0.6508, 0, -0.7593, 0, 1, 0, 0.7593, 0, 0.6508, -122.0, 20, -31.0)
+script = ExtResource("85_lore_stone")
+entry = ExtResource("88_lore_lumen_lamplighter")
+terrain = NodePath("../../Terrain")
+
+[node name="NorthRoadMilestone" type="Node3D" parent="LoreStones" node_paths=PackedStringArray("terrain")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 3.0, 20, -88.0)
+script = ExtResource("85_lore_stone")
+entry = ExtResource("89_lore_north_road")
+terrain = NodePath("../../Terrain")

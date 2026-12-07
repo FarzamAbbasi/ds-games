@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 2
+display_name = "Ironvein Highlands"
+subtitle = "Where the Spire's bones show through"
+scene_path = "res://scenes/world/floors/floor_002/floor_002.tscn"
+recommended_level = 6
+music_town = "highlands"
+music_wild = "highlands"
+ambience = "highlands"
+footsteps = "stone"
+outdoors = true
+weather_weights = {"clear": 3, "cloudy": 4, "rain": 2, "mist": 3}
+loading_tips = PackedStringArray("Ironbound Sentinels hit hard and block often. A heavy blow or a parry opens them up.", "Hadda buys Ironvein ore. So does everyone else, at worse prices.", "Rest at a Waystone to travel between the floors you have opened.", "Mist rolls up from the cloud sea at dusk. Lanterns help. So does staying in camp.", "The Lanternbearers map every floor for free. Nobody knows who pays for the lanterns.")

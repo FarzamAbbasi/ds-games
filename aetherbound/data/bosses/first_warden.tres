@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="BossData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_data.gd" id="1_boss"]
+[ext_resource type="Script" path="res://scripts/data/boss_phase.gd" id="2_phase"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="3_attack"]
+[ext_resource type="PackedScene" path="res://scenes/characters/enemies/skeleton/warden_boss_model.tscn" id="4_model"]
+[ext_resource type="Resource" path="res://data/attacks/warden_cleave.tres" id="5_cleave"]
+[ext_resource type="Resource" path="res://data/attacks/warden_sweep.tres" id="6_sweep"]
+[ext_resource type="Resource" path="res://data/attacks/warden_spin.tres" id="7_spin"]
+[ext_resource type="Resource" path="res://data/loot/first_warden.tres" id="8_loot"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton_minion.tres" id="9_minion"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_phase")
+phase_name = "The Warden Wakes"
+health_threshold = 1.0
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep")])
+special_cooldown = 9.0
+slam = true
+slam_radius = 4.5
+slam_telegraph = 1.3
+slam_damage = 1.5
+nova_count = 0
+aura_colour = Color(0.45, 0.75, 1, 1)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2_phase")
+phase_name = "Bones Answer"
+health_threshold = 0.6
+speed_multiplier = 1.12
+damage_multiplier = 1.1
+cooldown_multiplier = 0.85
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep"), ExtResource("7_spin")])
+special_cooldown = 7.5
+slam = true
+slam_radius = 5.0
+slam_telegraph = 1.2
+slam_damage = 1.6
+nova_count = 3
+nova_radius = 2.4
+nova_telegraph = 1.15
+nova_interval = 0.55
+nova_damage = 1.1
+summon_count = 2
+summon_data = ExtResource("9_minion")
+aura_colour = Color(0.6, 1, 0.65, 1)
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2_phase")
+phase_name = "The Last Gate"
+health_threshold = 0.3
+speed_multiplier = 1.28
+damage_multiplier = 1.25
+cooldown_multiplier = 0.7
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep"), ExtResource("7_spin")])
+special_cooldown = 6.0
+slam = true
+slam_radius = 5.6
+slam_telegraph = 1.05
+slam_damage = 1.7
+nova_count = 5
+nova_radius = 2.6
+nova_telegraph = 1.0
+nova_interval = 0.45
+nova_damage = 1.2
+summon_count = 2
+summon_data = ExtResource("9_minion")
+aura_colour = Color(1, 0.6, 0.25, 1)
+
+[resource]
+script = ExtResource("1_boss")
+title = "Warden of the First Gate"
+phases = Array[ExtResource("2_phase")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
+enrage_time = 240.0
+enrage_damage = 1.5
+enrage_speed = 1.3
+arena_radius = 24.0
+defeat_flag = "boss:first_warden"
+unlocks_floor = 2
+id = "first_warden"
+display_name = "Varkhal"
+level = 7
+model_scene = ExtResource("4_model")
+max_health = 1100.0
+base_damage = 26.0
+poise = 260.0
+stagger_time = 1.6
+block_chance = 0.0
+xp_reward = 900
+loot_table = ExtResource("8_loot")
+body_radius = 0.75
+body_height = 3.1
+walk_speed = 1.6
+run_speed = 4.4
+turn_speed = 5.0
+detection_radius = 15.0
+lose_radius = 60.0
+leash_radius = 60.0
+patrol_radius = 0.0
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep")])
+attack_range = 3.3
+attack_cooldown = 1.6

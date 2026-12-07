@@ -441,12 +441,738 @@ Manual checklist:
 
 ---
 
-## ⏭ Milestone 4 – World (next)
-- **First task:** upper/lower-body animation blending (AnimationTree), so blocking while walking
-  looks right.
-- **Dawnhollow NPCs** with an `interact` action, plus a dialogue box (dialogue nodes as data).
-- **A merchant:** buy draughts and gear, and sell materials and unwanted items for gold.
-- **Quests:** data-driven quests (kill, collect, reach, talk) with a HUD tracker and rewards.
-- **First dungeon:** a small instanced crypt below the Ruins of Old Lumen (KayKit Dungeon pack,
-  CC0), with a navmesh so enemies path properly.
-- **Interactables:** doors, chests with loot tables, levers.
+## ✅ Milestone 4 – World (complete)
+
+### Completed features
+- **Walking while blocking** (carried over from Milestones 2–3): `CharacterModel.play_layered()`
+  builds an AnimationTree at runtime (lower clip → TimeScale → Blend2 with a bone filter ← upper
+  clip). The legs walk, back-pedal or strafe while the spine, arms and head hold "Blocking".
+  Standing still goes back to the plain full-body block.
+- **Interacting** (`interact`: E / Cross).
+  - Everything you can use is an `Interactable`: NPCs, chests, levers, stairs.
+  - The player focuses the nearest one in reach, preferring what it faces, and the HUD shows
+    "E / Cross   Talk to Elder Maren".
+  - Cross is shared with jump: with something in reach it interacts instead of jumping.
+- **Five Dawnhollow NPCs** (KayKit Adventurers characters, CC0, with their weapons hidden and an
+  idle and greeting animation). A name plate and a floating quest marker sit above each: gold "!"
+  (quest to offer), gold "?" (ready to hand in), grey "?" (in progress).
+
+  | NPC | Where | Role |
+  |---|---|---|
+  | Elder Maren | by the Waystone | keeper of the stone, first quest |
+  | Orrin Vale | at the market | trader |
+  | Captain Brannoc | north gate | guard captain |
+  | Sister Ilsabet | chapel | chapel warden |
+  | Veyra Quill | by the well | scholar, sends you into the crypt |
+
+- **Dialogue as data** (`DialogueData`, `data/dialogue/*.tres`): a small text script.
+  - nodes (`== name`), lines (`Speaker: text`), choices (`* text -> node {actions}`), jumps
+  - conditions on any entry (`[quest_ready:north_road, !flag:x]`)
+  - actions: start or complete a quest, open the shop, set flags, give or take items or gold, heal
+  - `$name` inserts the character's name
+  - Scripts are checked for unknown targets when parsed.
+  - The dialogue box has a typewriter effect, continues with E / Cross / click, and picks choices
+    with 1–9, the mouse or the D-pad. The player stands still while talking and the action bar
+    hides.
+- **Quests** (`QuestData` + `QuestObjective`, `data/quests/*.tres`, kept in `GameState.quests`).
+  - Objective kinds: kill, collect (counts the pack live), reach a zone, talk to an NPC, use an
+    object.
+  - Quests have a giver and a turn-in NPC, a prerequisite quest and a minimum level.
+  - Rewards are XP, gold and items, with a minimum rarity.
+  - Progress comes from EventBus (`enemy_killed`, `zone_entered`, `npc_talked`,
+    `object_interacted`, pack changes). Notices go to the feed in quest blue.
+  - Handing in removes the collected items and checks there is room for the reward.
+  - The quest log saves to a dictionary (ready for Milestone 7).
+
+  | Quest | From | Needs | Objectives | Reward |
+  |---|---|---|---|---|
+  | Fresh from the Waystone | Maren | — | talk to Orrin and Brannoc | 60 XP, 25 gold, 2 Healing Draughts |
+  | Clearing the North Road | Brannoc | the first quest | kill 5 Hollow Thralls | 150 XP, 40 gold, Crested Kite (uncommon+) |
+  | Bones for the Chapel | Ilsabet | level 2 | 6 Bone Shards, 3 Grave Dust | 120 XP, 2 Greater Healing Draughts, Bone Charm |
+  | What Sleeps Below Lumen | Veyra | North Road, level 3 | reach the Ruins, enter the crypt, raise the sealed gate, kill the Crypt Warden | 400 XP, 120 gold, Lumen Sabre (rare+) |
+
+- **Quest tracker** on the left of the HUD (up to 3 active quests, objectives ticked off), and a
+  **Journal tab** in the character menu (Q / E or L1 / R1 switch tabs) with every quest's
+  description, objectives, status and rewards.
+- **Merchant** (Orrin, `MerchantData`).
+  - Ten wares at 1.5× value.
+  - He buys anything at 40 % of value × the rarity multiplier.
+  - The shop window pauses the game and shows the stock, your pack and a details panel. Buy or sell
+    one at a time by double-click, right-click or Cross. It refuses when you lack gold or room.
+- **The Hollow Crypt**, the first dungeon (`scenes/world/dungeon/crypt.tscn`).
+  - **Getting there:** a stair in the Ruins of Old Lumen leads down. The loading screen names the
+    crypt, and you arrive at the foot of the stairs, which are also the way back up.
+  - **How it is built:** `DungeonBuilder` builds it at runtime from an ASCII layout with the
+    KayKit Dungeon pack (CC0): floor tiles, walls, corner pillars, torches with lights, crates,
+    tables, rubble.
+  - **Rooms:**
+    1. an entry hall
+    2. a pillared hall with three Thralls, a chest and a lever
+    3. iron gate A
+    4. a hall with two Sentinels and the sealed lever
+    5. gate B
+    6. the Warden's chamber with a golden chest
+  - **Navigation:** a navmesh is baked from the crypt's own collision (new physics layer 7, so
+    the shut gates don't cut it). Enemies now follow `NavigationServer3D` paths around walls
+    wherever a navmesh exists.
+  - **Crypt Warden:** level 5, 380 HP, its own loot table. It is unique: the spawner sets a world
+    flag on its death and it never comes back. Dungeon enemies don't respawn.
+  - **Interactables:**
+    - **Chests** throw their loot out as drops; the golden one is rare or better.
+    - **Levers** raise their gate with a grind of iron.
+    - **Stairs** move you between scenes.
+    - Chests and levers are remembered in `GameState.world_flags`, so they stay opened and
+      pulled when you come back.
+  - **Lighting:** a dark environment with fog. The landing at the stair is a safe zone.
+- **Controls help** lists Talk / use and the menu tabs.
+
+### Files
+- **New:**
+  - `scripts/dialogue/{dialogue_data, dialogue_runner, game_dialogue_context}.gd`
+  - `scripts/quest/{quest_objective, quest_data, quest_log}.gd`, `scripts/rpg/merchant_data.gd`
+  - `scenes/world/common/interactable.gd`
+  - `scenes/world/interactables/{chest, gate, lever, scene_door}.gd`
+  - `scenes/world/dungeon/{dungeon_builder.gd, crypt.tscn}`
+  - `scenes/characters/npcs/{npc.gd, npc.tscn, npc_model.gd}` and five `npc_*_model.tscn`
+  - `scenes/ui/{dialogue_box, shop_menu}.gd`
+  - `data/quests/*.tres` (4), `data/dialogue/*.tres` (5), `data/merchants/orrin.tres`,
+    `data/enemies/crypt_warden.tres`, `data/loot/{crypt_chest, crypt_gold_chest, crypt_warden}.tres`,
+    `data/floors/crypt.tres`
+  - `assets/characters/kaykit_npcs/` (4 Adventurers models), `assets/environment/kaykit_dungeon/`
+    (37 pieces + texture), each with its CC0 `LICENSE.txt`
+  - `tests/world_test.{gd,tscn}`
+- **Modified:**
+  - `project.godot`: actions `interact`, `menu_tab_prev`, `menu_tab_next`; layer 7 "navmesh source"
+  - `autoload/event_bus.gd`: `object_interacted`, `npc_talked`, `quest_changed`, `dialogue_toggled`
+  - `autoload/game_state.gd`: quests, world flags, `travel()`
+  - `autoload/item_database.gd`: also loads quests
+  - `scenes/characters/common/character_model.gd`: layered animation
+  - `scenes/characters/player/player.gd`: interaction focus and layered block
+  - `scenes/characters/enemies/enemy.gd`: navmesh paths
+  - `scenes/world/common/{enemy_spawner, floor_base}.gd`: unique and non-respawning camps,
+    retries at start, arrivals through doors, dialogue box and shop
+  - `scenes/world/floors/floor_001/floor_001.tscn`: NPCs and the crypt stair
+  - `scenes/ui/{hud.gd, hud.tscn, character_menu.gd}`: prompt, tracker, journal
+  - `scripts/rpg/character_sheet.gd`: `remove_item_id`
+  - docs
+
+### How to run
+`godot --path . --import` once (new assets), then `godot --path .`.
+
+### How to test
+```bash
+godot --headless --path . res://tests/world_test.tscn      # 118 checks (windowed: -- --shots=DIR for 6 screenshots)
+godot --headless --path . res://tests/rpg_test.tscn        # 131
+godot --headless --path . res://tests/combat_test.tscn     # 63
+godot --headless --path . res://tests/smoke_test.tscn      # 28
+godot --headless --path . res://tests/flow_test.tscn       # 9
+```
+The world test covers:
+- all content parsing
+- the dialogue runner (lines, `$name`, choices, actions, conditions)
+- the five NPCs standing on the ground, quest markers, the interact prompt, and interact not
+  jumping
+- all four quests from accept to reward, through real conversations
+- the shop (buy, sell, refusals, pause)
+- the tracker and the Journal tab
+- the layered block animation
+- the crypt stair: placement, the reach objective, the prompt
+- in the crypt:
+  - arriving, lights, layout pieces
+  - navmesh paths between rooms, a Thrall chasing
+  - gates blocking until their lever is pulled, the quest lever
+  - chests and their loot rarity
+  - the Warden's flag
+  - re-entering (chests open, gates up, no Warden)
+- coming back out to the stair and handing in to Veyra
+- the quest log saving and loading
+
+Manual walkthrough:
+1. New character. Walk to Elder Maren at the Waystone (gold "!") and press E / Cross. Accept her
+   quest.
+2. Talk to Orrin (market) and Captain Brannoc (north gate), then hand in to Maren (gold "?").
+3. Take Brannoc's quest, kill five Thralls on the north road and hand in.
+4. Talk to Orrin and choose "Show me your wares": buy a draught, sell a Bone Shard.
+5. At level 2+, take Ilsabet's quest at the chapel. At level 3, take Veyra's by the well.
+6. Go west to the Ruins of Old Lumen. Use the stair arch to descend.
+7. In the crypt, clear the first hall and pull the lever (gate A rises). Fight the Sentinels and
+   pull the sealed lever. Kill the Crypt Warden and open the golden chest.
+8. Climb the stairs, return to Veyra and hand in.
+
+### Test results (2026-12-07)
+- **Headless:** world test 118/118, rpg test 131/131, combat test 63/63, smoke test 28/28, flow
+  test 9/9. No warnings.
+- **Windowed** (Intel iGPU): the world test passes. The screenshots of the dialogue box, shop,
+  journal, crypt stair, crypt halls and chest loot were reviewed.
+
+### Known issues / limitations
+- **Interact shares Cross with jump.** You can't jump while standing next to an NPC or chest;
+  step away first.
+- **The dialogue camera doesn't move.** Conversations use the normal follow camera, so a close
+  camera can frame the player's head rather than the NPC. A framing camera comes with the
+  Milestone 6 cutscene work.
+- **No portraits or voice:** dialogue is text only.
+- **The crypt is built at load.** It takes about 0.3 s, including the navmesh bake, behind the
+  loading screen. That is fine at this size; bigger dungeons would bake in the editor.
+- **The Crypt Warden is a stronger Sentinel**, with the same model and moves. The real boss
+  fight, with phases, area attacks and a boss bar, is Milestone 5 at Warden's Keep.
+- **Opened chests and dead bosses are not saved to disk yet.** World flags live in GameState and
+  last until you quit; saving arrives in Milestone 7.
+- **Shared buttons:** E is both interact and `menu_tab_next`, and Triangle is both skill 2 and
+  drop. They never clash, because the menu pauses the game.
+
+---
+
+## ✅ Milestone 5 – Boss (complete)
+
+### Completed features
+- **Warden's Keep opens.**
+  - A great door with a glowing rune seal stands at the Keep's gate. While sealed, using it says
+    "Examine" and explains the seal.
+  - Handing in Veyra's crypt quest breaks the seal (world flag `keep_unsealed`). She then offers
+    **The First Gate** (level 4): enter the Keep and defeat its Warden, then tell Elder Maren.
+    The rewards are 600 XP, 300 gold and the **Sigil of the First Gate** (epic or better).
+- **The Hall of the First Gate** (`scenes/world/dungeon/keep_hall.tscn`), built by the dungeon
+  builder.
+  - **Layout:** an entry threshold (a safe zone), a corridor with an **arena gate**, and a
+    pillared hall.
+  - **Arena gate:** it drops behind you once the fight starts (only once you're clear of it), and
+    rises again when the boss dies or the fight resets.
+  - **Reward chest:** hidden until the boss is dead, then it appears with a glow.
+- **Varkhal, Warden of the First Gate** (`BossData` + `BossPhase` resources and the `Boss` class).
+  - **Size and stats:** a 3.1 m skeleton warrior with a glowing aura and eyes. Level 7, 1100 HP,
+    heavy poise.
+  - **Waking:** he stands **dormant** until you approach, then rises (immune while he does).
+  - **Three phases:**
+
+    | Phase | Health | Tempo | Melee | Specials |
+    |---|---|---|---|---|
+    | I · The Warden Wakes | 100 % | base | cleave, sweep | 4.5 m ground slam |
+    | II · Bones Answer | 60 % | +12 % speed, +10 % damage, faster attacks; raises 2 Thralls | + spinning whirl | 5 m slam, 3-circle bone nova |
+    | III · The Last Gate | 30 % | +28 % speed, +25 % damage, much faster attacks; raises 2 more | all three | 5.6 m slam, 5-circle nova |
+
+    Each phase change makes him roar (immune), flash in the phase colour, and recolour his aura
+    (blue, then green, then orange).
+  - **Telegraphed ground attacks** (`AoeTelegraph`): a red ring appears and a disc fills it, then
+    it bursts.
+    - The **slam** circles him as the axe lands.
+    - The **bone nova** drops circles under you one after another, leading your movement.
+    - They are **unblockable** (new `DamageInfo.unblockable`): move out, or dodge-roll through
+      them with the roll's invulnerability.
+  - **Enrage** after 4 minutes: +50 % damage, +30 % speed, more frequent specials, and red
+    eyes, aura and circles, with an "ENRAGED" banner.
+  - **Hyper armour:** ordinary hits don't flinch him. A **parry** still staggers him, but his
+    specials can't be parried.
+  - **Reset:** if you die or step back to the threshold, he abandons any attack, walks home, heals
+    fully and returns to phase I. His Thralls and circles vanish and the arena gate rises.
+- **Boss bar** across the top of the HUD:
+  - name and title, a wide health bar with notches at 60 % and 30 %
+  - "Phase II · Bones Answer"
+  - an enrage countdown, then "ENRAGED"
+  - The small target frame hides while the boss bar shows.
+- **Victory:**
+  - a "VICTORY" banner ("Varkhal has fallen. The way to Floor 2 is open.")
+  - 900 XP
+  - **two epic-or-better items** from his table, including his own **Gatewarden's Oath**
+    greatsword and **Sigil of the First Gate**
+  - 250–350 gold, and a reward chest with two rare-or-better items
+  - the world flag `boss:first_warden` (he never comes back), and **Floor 2 unlocked**
+    (`GameState.highest_floor_unlocked = 2`, with a notice)
+
+### Files
+- **New:**
+  - `scripts/data/{boss_data, boss_phase}.gd`
+  - `scenes/characters/enemies/{boss.gd, boss.tscn}`,
+    `scenes/characters/enemies/skeleton/warden_boss_model.tscn`
+  - `scenes/world/common/aoe_telegraph.gd`, `scenes/ui/boss_bar.gd`
+  - `scenes/world/dungeon/keep_hall.tscn`
+  - `data/bosses/first_warden.tres`, `data/attacks/warden_{cleave, sweep, spin}.tres`
+  - `data/items/{gatewardens_oath, sigil_of_the_first_gate}.tres`
+  - `data/loot/{first_warden, keep_hoard}.tres`, `data/floors/keep_hall.tres`,
+    `data/quests/the_first_gate.tres`
+  - `tests/boss_test.{gd,tscn}`
+- **Modified:**
+  - `autoload/event_bus.gd`: `boss_engaged`, `boss_phase_changed`, `boss_enraged`,
+    `boss_reset`, `boss_defeated`
+  - `autoload/game_state.gd`: defeat flag and floor unlock
+  - `scripts/combat/damage_info.gd`, `scenes/characters/player/player.gd`: unblockable hits
+  - `scenes/world/common/enemy_spawner.gd`: spawns the Boss scene for BossData
+  - `scenes/world/dungeon/dungeon_builder.gd`: arena gates (`Z`), a hidden reward chest,
+    configurable entrance and safe-zone names
+  - `scenes/world/interactables/{gate, chest, scene_door}.gd`: `close()` and `starts_open`;
+    `requires_flag`; the sealed "doorway" style
+  - `scenes/ui/hud.gd`: boss bar, victory and enrage banners
+  - `scenes/world/floors/floor_001/floor_001.tscn`: the Keep door
+  - `data/dialogue/{veyra, maren}.tres`, `tests/world_test.gd`, docs
+
+### How to run
+`godot --path . --import` once, then `godot --path .`.
+
+### How to test
+```bash
+godot --headless --path . res://tests/boss_test.tscn       # 73 checks (windowed: -- --shots=DIR for 6 screenshots)
+godot --headless --path . res://tests/world_test.tscn      # 119
+godot --headless --path . res://tests/rpg_test.tscn        # 131
+godot --headless --path . res://tests/combat_test.tscn     # 63
+godot --headless --path . res://tests/smoke_test.tscn      # 28
+godot --headless --path . res://tests/flow_test.tscn       # 9
+```
+The boss test covers:
+- the boss data and phase thresholds
+- the sealed door: prompt, message, no travel; then unsealed by the flag
+- entering the hall, the quest's reach objective, the dormant boss, the hidden chest, the open
+  arena gate
+- waking: immune while rising, the boss bar, the gate dropping behind the player
+- circles: safe outside, blocking doesn't help, a dodge roll avoids them
+- the slam in phase I and its 4.5 m circle
+- phase II at 58 %: roar, immunity, two summons, faster, bar label
+- the bone nova volley
+- phase III, enrage (multiplier, bar)
+- leaving: reset, summons and circles cleared, the gate up, walking home and healing, the bar
+  hidden
+- victory: flag, Floor 2 unlock and notice, quest ready, level-up, two epic drops, the gate up,
+  the chest appearing and opening, the bar fading
+- re-entering (no boss, chest still open), leaving to the Keep door, and handing in to Maren for
+  the epic Sigil
+
+Manual walkthrough:
+1. Finish Veyra's crypt quest: she breaks the Keep's seal and offers The First Gate.
+2. Walk north up the road to Warden's Keep and enter.
+3. Walk into the hall: Varkhal rises and the gate drops.
+4. Fight:
+   - Watch for red circles. Roll out, don't block.
+   - At 60 % he summons Thralls and starts dropping circles under you, so keep moving.
+   - At 30 % he speeds up.
+   - Parry his axe to stagger him.
+5. Win: the VICTORY banner shows, the gate rises, and the golden chest appears. Loot the epic
+   drops.
+6. Leave and tell Maren at the Waystone.
+
+### Test results (2026-12-07)
+- **Headless:** boss test 73/73 (three runs in a row), world 119/119, rpg 131/131, combat
+  63/63, smoke 28/28, flow 9/9. No warnings.
+- **Windowed** (Intel iGPU): the boss test passes. The screenshots of the sealed door, the hall,
+  the fight, the slam circle, the bone nova with summons and the victory screen were reviewed.
+
+### Known issues / limitations
+- **Varkhal reuses the KayKit Skeleton Warrior model and animations**, scaled to 3.1 m, with an
+  aura and glowing eyes. A unique boss model needs extra art.
+- **No boss music or sounds yet:** audio arrives with Milestone 8.
+- **Floor 2 is unlocked but not built.** Its content and the Waystone travel menu come with the
+  floor expansion (ARCHITECTURE roadmap, Milestone 8).
+- **Boss tuning is a first pass.** The fight was exercised in automated tests, not in full
+  hand-played runs with a controller. Health, damage and timings live in
+  `data/bosses/first_warden.tres` for easy tuning.
+- **The boss flag, unlocked floor and quests are not saved to disk yet** (Milestone 7).
+
+---
+
+## ✅ Milestone 6 – Story (complete)
+
+### Completed features
+- **Story events as data** (`StoryEvent` resources in `data/story/events/`).
+  - Each event names a scene, the flags it needs, the flags that block it, a priority, a delay,
+    a cutscene, and the flags it sets.
+  - The **StoryDirector** autoload checks every event whenever a floor is entered or a world flag
+    changes, and plays each one once (flag `story:<id>`).
+  - It waits until nothing is in the way: no dialogue, shop, menu, pause, loading screen, death or
+    other cutscene.
+- **Cutscenes** as a small text script (`Cutscene` resources in `data/story/cutscenes/`),
+  played by the **CutscenePlayer**: letterbox bars, its own camera, subtitles, title cards and
+  fades.
+  - **Commands:**
+    - `shot A -> B secs look C -> D`: a camera rail with a moving look target
+    - `cut`, `waitshot`, `wait`
+    - `say Speaker: line`, `title A | B`, `fade in|out`
+    - `flag`, `anim @Node clip`
+  - **Points** are world coordinates or `@player`, `@boss` or `@NodePath`, each with an optional
+    offset.
+  - **Skipping:** Esc or Circle skips the whole scene, and any flags it would have set still apply.
+    E, Space or Cross moves to the next line.
+  - While a cutscene plays, the player is frozen and can't be hurt, and the HUD hides.
+- **Floor 1's main story beats:**
+
+  | Cutscene | Where it plays | What happens |
+  |---|---|---|
+  | **Intro** | First arrival in Dawnhollow | A sweeping rail over the island, the "THE LAST ASCENT · Floor 1 of 100" title, then Maren greets you |
+  | **The crypt** | First time below Old Lumen | A slow rail through the entry hall: sealed gates, levers somewhere, bone scraping in the dark |
+  | **The seal breaks** | Handing Veyra's quest in | The camera flies to the Keep door as its seal goes out, and Veyra comments |
+  | **Varkhal wakes** | Entering the Hall | His title card. Never again after he dies |
+  | **The First Gate opens** | Back at Dawnhollow after the victory | The Waystone rings, the floor above glows, and a "FLOOR 2 UNLOCKED" card shows |
+
+- **A conversation camera.** Talking to an NPC moves the camera beside the player to frame the
+  speaker over the shoulder. It eases back when the talk ends.
+- **Lore.** Six inscribed **lore stones** (`LoreEntry` resources in `data/lore/`) stand by the
+  Waystone, in Old Lumen, on the north road, in the crypt and in the Keep.
+  - Reading one opens it in the dialogue box and records it in a new **Lore** section of the
+    Journal tab, which also says "N inscriptions still unread".
+  - Each stone carries the flag `lore:<id>` and raises `EventBus.lore_read`.
+- **New signals:** `EventBus.flag_changed` (emitted only on a real change), `cutscene_started`,
+  `cutscene_finished(id, skipped)` and `lore_read`.
+
+### Files
+- **New:**
+  - `autoload/story_director.gd`
+  - `scripts/story/{cutscene, story_event, lore_entry}.gd`
+  - `data/story/cutscenes/*.tres` and `data/story/events/*.tres` (five each)
+  - `data/lore/*.tres` (six)
+  - `scenes/ui/cutscene_player.gd`, `scenes/world/interactables/lore_stone.gd`
+  - `tests/story_test.{gd,tscn}`
+- **Modified:**
+  - `project.godot`: the StoryDirector autoload
+  - `autoload/{event_bus, game_state}.gd`
+  - `scenes/world/common/floor_base.gd`: group, `scene_key()`, the cutscene player
+  - `scenes/characters/player/{player, camera_rig}.gd`: `cinematic` and the conversation framing
+  - `scenes/characters/enemies/enemy.gd`: ignores a cinematic player
+  - `scenes/ui/{dialogue_box, character_menu, hud}.gd`
+  - `scenes/world/dungeon/dungeon_builder.gd`: the lore cell `L`
+  - `floor_001.tscn`, `crypt.tscn` and `keep_hall.tscn`: the lore stones
+  - every older test now sets `StoryDirector.enabled = false`
+- **Fix:** the dormant pose clip now loops. It used to end and restart, which briefly left the boss
+  with no animation and made one boss check flaky.
+
+### How to run
+`godot --path . --import` once, then `godot --path .`. Start a new game to see the intro.
+
+### How to test
+```bash
+godot --headless --path . res://tests/story_test.tscn      # 56 checks (windowed: -- --shots=DIR for 7 screenshots)
+godot --headless --path . res://tests/boss_test.tscn       # 73
+godot --headless --path . res://tests/world_test.tscn      # 119
+godot --headless --path . res://tests/rpg_test.tscn        # 131
+godot --headless --path . res://tests/combat_test.tscn     # 63
+godot --headless --path . res://tests/smoke_test.tscn      # 28
+godot --headless --path . res://tests/flow_test.tscn       # 9
+```
+The story test covers:
+- all cutscene scripts parse without errors, and every event and lore entry loads
+- the intro plays on arrival: letterbox, its own camera, the player frozen and immune, the HUD
+  hidden; then control returns
+- skipping still applies the flags, and events never replay
+- the conversation camera frames the NPC and lets go afterwards
+- the lore stones: the journal entry, the flag, the unread count
+- events wait while a dialogue is open
+- the crypt, Varkhal's hall (not replayed once he is dead), and the First Gate opening
+
+Manual walkthrough:
+1. Start a new game and watch the intro (or press Esc to skip).
+2. Talk to Maren and watch the camera frame her.
+3. Read the stone beside the Waystone (E), then open the Journal (I, then E) to find it under Lore.
+4. Play on through the crypt and the Keep to see the other beats.
+
+### Test results (2026-12-07)
+- **Headless:** story 56/56, boss 73/73 (three runs in a row after the loop fix), world
+  119/119, rpg 131/131, combat 63/63, smoke 28/28, flow 9/9.
+- **Windowed** (Intel iGPU): the story test passes. Screenshots of the intro title card, the
+  conversation camera, the lore stone and journal, and Varkhal's title card were reviewed.
+
+### Known issues / limitations
+- **Cutscenes use camera rails, titles and subtitles, not acted scenes.** NPCs don't walk or
+  gesture during them (the `anim` command can play a clip on any node). There is no voice acting.
+- **Story progress is not saved to disk yet:** flags live in memory until Milestone 7.
+- **The faint "click to control the camera" hint** can show through the dialogue box when the
+  mouse is not captured.
+
+---
+
+## ✅ Milestone 7 – Save + death (complete)
+
+### Completed features
+- **SaveManager** (autoload): three save slots as JSON in `user://saves/slot_N.json`.
+  - **A save holds:**
+    - the character: name, appearance, level, XP, attributes, gold, the 40-slot pack and equipment
+      with rarities and bonuses
+    - quests and their progress, and every world flag (chests, levers, beaten bosses, story beats,
+      lore read)
+    - the current and highest floor, play time, and run statistics (kills, deaths, bosses)
+    - the hardcore setting
+    - **where you stand:** the scene, the last solid ground you stood on, and your facing
+  - **Safe writes:**
+    1. It writes to a `.tmp` file first.
+    2. The previous save is kept as `.bak`.
+    3. The new file is renamed into place.
+  - **Reading:** if the main file is damaged, loading falls back to the backup. If both are
+    damaged, the slot shows as "Damaged save" and won't load. Saves are versioned. Unknown items
+    and quests are dropped, and numbers are clamped.
+- **Autosave:**
+  - on arriving in any scene
+  - on starting or completing a quest, levelling up, beating a boss, and after a cutscene
+  - every 5 minutes spent in a safe zone
+  - when leaving through the pause menu ("Save and Return to Title", "Save and Quit") or closing
+    the window
+
+  Autosaves never run while you're dead or a scene is loading. A ✦ Saved mark shows in the top
+  right after each save.
+- **Resting at a Waystone** (E near the crystal, "Rest at Dawnhollow Waystone"):
+  - restores health and stamina and saves
+  - refused while an enemy within 25 m is fighting you
+- **Title screen:**
+  - **Continue**, with the latest save's name and level
+  - **Load Game:** three slots showing name, level, floor and place, time played, the date saved
+    and a HARDCORE tag, with Load and a two-press Delete
+  - **New Climber:** character creation now picks a save slot (the first free one by default,
+    with a warning before replacing one) and has a **Hardcore** checkbox
+- **Death screen** (replaces the old overlay):
+  - "YOU HAVE FALLEN", what felled you ("Felled by Hollow Sentinel.") and what it cost
+  - The XP penalty is taken at once, so quitting can't dodge it.
+  - **Choices** after a few seconds:
+    - **Rise at Dawnhollow Waystone** (or at the entrance, in a dungeon)
+    - **Return to The Verdant Reach** (from a dungeon)
+    - **Load the last save**
+    - **Return to the title**
+- **Hardcore mode:** one life.
+  - Falling erases the save immediately, so closing the game can't save it.
+  - The screen reads "YOUR CLIMB IS OVER", with the run's summary (name, level, floor, foes
+    defeated, time in the Spire). The only choice is the title.
+- **Pause menu:** shows Hardcore, the slot, and when you last saved.
+
+### Files
+- **New:**
+  - `autoload/save_manager.gd`
+  - `scenes/ui/death_screen.gd`
+  - `scenes/world/interactables/waystone_rest.gd`
+  - `tests/save_test.{gd,tscn}`
+- **Modified:**
+  - `project.godot`: the SaveManager autoload
+  - `autoload/game_state.gd`: hardcore, stats, `pending_transform`, `to_save_dict()` /
+    `load_save_dict()`
+  - `autoload/event_bus.gd`: `game_saved`, `death_choice_made`
+  - `scenes/world/common/floor_base.gd`: the death flow, `safe_transform()`, `place_name()`,
+    `respawn_name()`, `is_side_area()`, arriving at a loaded position
+  - `scenes/world/common/waystone.gd`: adds its Rest point
+  - `scenes/characters/player/player.gd`: `last_hit_by`
+  - `scenes/menus/main_menu.gd` (Continue, Load Game, slot and hardcore) and `main_menu.tscn`
+    (version label)
+  - `scenes/ui/{hud.gd, hud.tscn}`: the Saved mark; the old defeat overlay is removed
+  - `scenes/ui/{pause_menu.gd, pause_menu.tscn}`
+  - `floor_001.tscn`: the Waystone is named "Dawnhollow Waystone"
+  - **Tests:** every test now saves to `user://test_saves/`, never your real saves. combat_test and
+    rpg_test pick "Rise" on the death screen.
+
+### How to run
+`godot --path . --import` once, then `godot --path .`. Saves are in Godot's user folder. On
+Linux: `~/.local/share/godot/app_userdata/Aetherbound - The Last Ascent/saves/`.
+
+### How to test
+```bash
+godot --headless --path . res://tests/save_test.tscn       # 91 checks (windowed: -- --shots=DIR for 6 screenshots)
+godot --headless --path . res://tests/story_test.tscn      # 56
+godot --headless --path . res://tests/boss_test.tscn       # 73
+godot --headless --path . res://tests/world_test.tscn      # 119
+godot --headless --path . res://tests/rpg_test.tscn        # 131
+godot --headless --path . res://tests/combat_test.tscn     # 65
+godot --headless --path . res://tests/smoke_test.tscn      # 28
+godot --headless --path . res://tests/flow_test.tscn       # 9
+```
+The save test covers:
+- the GameState round trip through JSON, plus clamping and dropping junk
+- no slot means no files
+- the arrival, quest and timed autosaves, and the Saved mark
+- Waystone rest: heals, saves, the backup; refused in a fight
+- the file format, damaged main files falling back to backups, unreadable slots
+- loading to the exact spot with the saved state
+- the death screen on Floor 1 and in the crypt (cause, cost, choices, Load, Return to town)
+- hardcore (erased on death, title only)
+- the title screen (Continue, the Load panel, two-press delete, a new hardcore climber in slot 2)
+- Save and Return to Title, then Continue
+
+Manual walkthrough:
+1. Begin the Ascent, pick a slot, and tick Hardcore if you dare.
+2. Walk to the Waystone and press E to rest: the ✦ Saved mark shows.
+3. Wander off, quit from the pause menu, and press Continue: you're back where you stood.
+4. Die to a Sentinel: read the death screen and try each choice.
+5. Load Game lists your slots. Delete needs two presses.
+
+### Test results (2026-12-07)
+- **Headless:** save 91/91, story 56/56, boss 73/73, world 119/119, rpg 131/131, combat
+  65/65, smoke 28/28, flow 9/9.
+- **Windowed** (Intel iGPU): the save test passes. Screenshots of the Saved mark, the death
+  screen, the hardcore screen, the Load Game panel and the create panel with slot and Hardcore
+  were reviewed. That review led to two fixes: the HUD now hides behind the death screen, and the
+  Saved mark moved away from the controls panel.
+- **The real save folder stayed empty through every test run.**
+
+### Known issues / limitations
+- **Enemies, dropped loot and boss fights are not saved.** Enemies respawn from their spawners, and
+  items lying on the ground when you quit are lost. Pick them up first.
+- **No checksum or migration table yet.** Damaged files are caught by JSON and structure checks
+  (falling back to `.bak`), and only version 1 exists.
+- **Hardcore graves** (a memorial list of fallen climbers) from the original design are not built.
+- **No skill cooldowns, buffs or durability** are part of a save; none of them persist beyond a
+  fight anyway.
+
+---
+
+## ✅ Milestone 8 – Polish, audio and expansion (complete)
+
+### Completed features
+- **Sound and music (48 original files):**
+  - Every sound is synthesised by `tools/make_audio.py` (numpy, SciPy, ffmpeg → Ogg Vorbis). No
+    recordings or third-party samples are used.
+  - 36 effects:
+    - combat: footsteps on grass and stone, swings, hits, crits, blocks, parries, guard breaks,
+      dodges, landing
+    - enemies and bosses: skeleton rise, bones, boss roar, slam, area-attack warning
+    - world: gate, lever, chest
+    - rewards and UI: pickups, quest start and complete, level-up, lore, Waystone rest, drinking,
+      UI hover and click
+  - 6 music loops: title, Dawnhollow, the wilds, dungeon, boss and the Highlands.
+  - 5 ambience loops: wind, meadow, dungeon, rain and the Highlands.
+- **`AudioManager` autoload:**
+  - Music, SFX, Ambience and UI buses, with pooled 3D and 2D voices (24 + 10) and random pitch
+    and variants.
+  - Music and ambience cross-fade by area: town music in safe zones, wild music outside.
+  - The boss theme starts when a boss engages and stops when it resets or dies.
+  - Every button clicks.
+  - Master, music, effects and ambience volume sliders are in Settings (saved).
+- **Visual effects (`Effects` autoload):**
+  - CPU particles for hit sparks, dust (landing, slams, dodges), skill bursts, level-up, the
+    Waystone rest swirl and bone dust when skeletons fall.
+  - Particles use a soft round sprite generated in code.
+- **Day and night:**
+  - The in-game clock runs (1 real minute = 1 hour by default). The sun arcs, and light, sky and
+    fog colours move through dawn, golden hour, dusk and a moonlit night.
+  - The HUD shows ☀ / ☾ and the time.
+  - The clock and weather are saved.
+- **Weather:**
+  - Clear, cloudy, rain and mist, rolled every few minutes from each floor's
+    `weather_weights`, and blended over several seconds.
+  - Rain falls around the camera with its own sound. A notice announces each change.
+  - Dungeons have no weather.
+- **Device-aware prompts (`InputHints` autoload):**
+  - The last device used (keyboard, Xbox, PlayStation or Nintendo pad) changes the prompts on the
+    HUD, cutscenes, dialogue, the shop and the character menu (E ↔ A / Cross / B …).
+- **Floor 2, the Ironvein Highlands:**
+  - A new outdoor floor built from the Floor 1 template, recommended level 6:
+    - Ironvein Camp, a safe zone with the Ironvein Waystone
+    - Rustfall Quarry
+    - Frostmere Tarn
+    - the Ironvein Pass
+    - a stepped road up to the Cinder Ridge and the sealed Second Gate
+  - Two new enemies, tinted variants of the KayKit skeletons: the Rustbone Thrall (Lv 7) and the
+    Ironbound Sentinel (Lv 8, axe and shield).
+  - Seven spawners, two new NPCs (Pell the cartographer and Hadda the smith, a merchant), three
+    quests, four new items (Ironvein Longsword, Highland Mantle, Ironheart Charm, Iron Ore) and
+    three lore stones.
+  - An arrival cutscene. Floor-specific music, ambience and stone footsteps.
+- **Waystone travel:**
+  - Once a second floor is open, using any Waystone opens a menu: Rest and save, travel to any
+    unlocked floor, or Leave.
+  - Travel goes through the loading screen and arrives at that floor's Waystone (autosaved).
+- **Fix:** the journal counts only the current floor's unread inscriptions
+  (`LoreEntry.floor_number`).
+
+### Files
+- **New:**
+  - Autoloads: `autoload/audio_manager.gd`, `autoload/effects.gd`, `autoload/input_hints.gd`
+  - `scenes/world/common/atmosphere.gd` (day, night, weather)
+  - `scenes/ui/waystone_menu.gd`
+  - `assets/audio/{sfx,music,ambience}/*.ogg` (48 files)
+  - Tools:
+    - `tools/make_audio.py` regenerates the audio.
+    - `tools/make_floor2.py` regenerates the Floor 2 scene and data.
+  - `scenes/world/floors/floor_002/floor_002.tscn`, `data/floors/floor_002.tres`
+  - Skeleton models: `scenes/characters/enemies/skeleton/{rustbone,ironbound}_model.tscn`
+  - Floor 2 data:
+    - enemies `data/enemies/{rustbone_thrall,ironbound_sentinel}.tres`, with loot tables of the
+      same names
+    - the four items above
+    - `data/merchants/hadda.tres`
+    - `data/dialogue/{pell,hadda}.tres`
+    - `data/quests/{highland_welcome,rustfall_quarry,second_gate}.tres`
+    - `data/lore/{ironvein_camp,rustfall,second_gate_seal}.tres`
+    - `data/story/{events,cutscenes}/floor2_arrival.tres`
+  - `tests/expansion_test.{gd,tscn}`
+- **Modified:**
+  - `project.godot`: three autoloads, audio buses
+  - `settings.gd` and `settings_panel.{gd,tscn}`: the volume sliders
+  - `game_state.gd`: `time_of_day` and `weather`, saved
+  - `floor_data.gd`: music, ambience, footsteps, outdoors, weather weights
+  - `floor_base.gd`: Atmosphere, WaystoneMenu, footstep surface
+  - `character_model.gd`: `tint`
+  - `player.gd`, `enemy.gd`, `gate.gd`, `lever.gd`, `chest.gd`, `aoe_telegraph.gd`: sounds and
+    effects
+  - `waystone_rest.gd`: opens the travel menu
+  - `hud.gd`, `cutscene_player.gd`, `dialogue_box.gd`, `shop_menu.gd`, `character_menu.gd`:
+    device-aware prompts and the clock
+  - `lore_entry.gd`: `floor_number`
+  - `data/dialogue/maren.tres`: mentions Waystone travel
+  - `main_menu.tscn`: version label
+  - `world_test.gd` and `story_test.gd`: counts for the new content
+
+### How to run
+`godot --path . --import` once (it imports the new audio), then `godot --path .`. To reach Floor 2
+quickly, defeat Varkhal on Floor 1 and take the First Gate. After that, any Waystone can take you
+between the floors.
+
+### How to test
+```bash
+godot --headless --path . res://tests/expansion_test.tscn  # 99 checks (windowed: -- --shots=DIR for 9 screenshots)
+godot --headless --path . res://tests/save_test.tscn       # 91
+godot --headless --path . res://tests/story_test.tscn      # 56
+godot --headless --path . res://tests/boss_test.tscn       # 73
+godot --headless --path . res://tests/world_test.tscn      # 122
+godot --headless --path . res://tests/rpg_test.tscn        # 131
+godot --headless --path . res://tests/combat_test.tscn     # 65
+godot --headless --path . res://tests/smoke_test.tscn      # 28
+godot --headless --path . res://tests/flow_test.tscn       # 9
+```
+The expansion test covers:
+- **Audio:** every audio file loads with the right length and looping, the buses and volumes, the
+  music for town, wild, dungeon and boss, ambience, and that combat, pickups and level-ups make
+  their sounds.
+- **Effects:** each effect spawns and frees itself.
+- **Day and weather:** the clock, dawn / noon / dusk / night light, rain and mist (fog, light,
+  particles, sound, notices) and the save round trip.
+- **Prompts:** keyboard, Xbox and PlayStation labels, and switching devices on real input events.
+- **Floor 2:**
+  - the data, loading, terrain heights, and the road from the camp to the ridge being walkable
+    (no step over 3 m per 4 m)
+  - NPCs, spawners and enemy levels, Hadda's shop, and all three quests played through
+  - the sealed Second Gate
+- **Waystone travel:** the menu, its buttons, travel both ways and the arrival saves.
+
+Manual walkthrough:
+1. Open Settings and move the volume sliders.
+2. Stand in Dawnhollow and then step outside: the music changes.
+3. Wait a few minutes for dusk and night, and for the weather to turn.
+4. Plug in a controller and press a button: the prompts change.
+5. After the First Gate, explore the Highlands and use the Ironvein Waystone to travel back.
+
+### Test results (2026-12-07)
+- **Headless:** expansion 99/99, save 91/91, story 56/56, boss 73/73, world 122/122, rpg
+  131/131, combat 65/65, smoke 28/28, flow 9/9. 674 checks in total, with no script errors and
+  no leaks at exit.
+- **Windowed** (Intel iGPU): the expansion test passes. The day, noon, dusk, night, rain, Floor 2
+  camp, quarry, Second Gate and Waystone menu screenshots were reviewed. That review led to four
+  fixes:
+  - particles became soft round motes instead of squares
+  - rain streaks were made denser and more visible
+  - the Waystone menu now fits its buttons
+  - a test race with real mouse input was fixed
+
+### Known issues / limitations
+- **Only Floor 2 was built.** The original plan named Floors 2–5; Floors 3–5 are not built. The
+  floor template, FloorData, the generator script and Waystone travel make each one a content
+  task.
+- **Floor 2 has no boss yet.** The Second Gate stays sealed ("whatever sleeps beyond it has not
+  been woken yet"), so no floor beyond 2 unlocks.
+- **The synthesised audio is functional rather than orchestral.** Any file in `assets/audio` can be
+  replaced by a better CC0 or original recording with the same name.
+- **The new enemies reuse skeleton animations** with tints and other weapons. They don't have new
+  models or new attack patterns.
+- **Weather is per floor, not per zone,** and there is no snow or lightning.
+- **Prompts are text labels** (A, Cross, LB …), not button icons.
+
+---
+
+## ⏭ Milestone 9 – Multiplayer path (next)
+- **Networking layer:** a Godot high-level multiplayer (ENet) prototype. One authoritative host
+  (a headless server or a listen host), and clients sending input commands rather than results.
+- **Shared town:** remote climbers appear in Dawnhollow with synchronised position, animation and
+  names. Join and leave notices.
+- **Party:** invite and accept, a party frame on the HUD, shared quest kills, and simple chat.
+- **Tests:** a loopback test that starts a server and two clients in one process and checks that
+  joining, movement sync, chat and the party all work.
+- **Not in scope:** accounts, guilds, trading and persistence on a server. They are designed in
+  ARCHITECTURE §10 but need a hosted backend.

@@ -9,6 +9,16 @@ extends Resource
 @export var subtitle := ""
 @export_file("*.tscn") var scene_path := ""
 @export var recommended_level := 1
+## Music tracks (assets/audio/music, without .ogg): in safe zones, and everywhere else.
+@export var music_town := ""
+@export var music_wild := ""
+## Ambience loop (assets/audio/ambience) and the footstep surface ("grass" or "stone").
+@export var ambience := ""
+@export var footsteps := "grass"
+## Outdoor floors get a day / night cycle and weather; dungeons don't.
+@export var outdoors := false
+## Relative chances of each weather when it changes, e.g. {"clear": 5, "rain": 2}.
+@export var weather_weights := {"clear": 5, "cloudy": 3, "rain": 2, "mist": 1}
 ## Lore lines shown on the loading screen, one picked at random.
 @export_multiline var loading_tips: PackedStringArray = []
 

@@ -14,6 +14,8 @@ var poise_damage := 0.0
 var knockback := 0.0
 ## Heavy hits break an enemy's guard instead of being blocked.
 var is_heavy := false
+## Can't be blocked or parried, only dodged (boss ground attacks).
+var unblockable := false
 ## Who swung (Player or Enemy). May be freed later, so check is_instance_valid before use.
 var source: Node3D
 ## Flat direction the attacker was facing when the hit landed.

@@ -4,6 +4,8 @@
 ## the selected item with what is equipped, with Equip / Use / Unequip and Drop buttons.
 ## Mouse: click selects, double-click or right-click equips / uses. Gamepad: moving the focus
 ## selects, Cross equips / uses, Triangle drops, Circle or Share closes.
+## A second tab, the Journal, lists active and finished quests with objectives and rewards
+## (switch tabs with Q / E, L1 / R1, or the tab buttons).
 ## The layout is built in code; the scene only holds this script.
 class_name CharacterMenu
 extends CanvasLayer
@@ -23,6 +25,7 @@ const COLUMNS := 8
 ## Seconds before an item the player dropped can be picked up again (they must also walk away).
 const DROP_PICKUP_DELAY := 2.0
 
+var _keys_label: Label
 var floor_node: FloorBase
 var sheet: CharacterSheet
 ## Selected pack slot (-1 = none) or equipment slot ("" = none). Only one is set at a time.
@@ -50,6 +53,15 @@ var _d_drop: Button
 var _message: Label
 var _message_tween: Tween
 var _last_input_mouse := true
+var tab := 0                     # 0 = character, 1 = journal
+var _tab_buttons: Array[Button] = []
+var _character_page: Control
+var _journal_page: Control
+var _quest_list: VBoxContainer
+var _quest_title: Label
+var _quest_body: RichTextLabel
+var journal_selected := ""
+var _lore_list: VBoxContainer
 
 
 func _ready() -> void:
@@ -79,6 +91,7 @@ func open() -> void:
 	selected_slot = ""
 	selected_index = -1
 	refresh()
+	set_tab(0)
 	_pack_buttons[0].grab_focus()
 	_select_pack(0)
 	opened.emit()
@@ -108,7 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not is_open():
 		# The pause menu owns the tree while it is open.
-		if event.is_action_pressed("character_menu") and not get_tree().paused:
+		var talking := floor_node != null and ((floor_node.dialogue_box != null and floor_node.dialogue_box.is_open())
+				or (floor_node.cutscene_player != null and floor_node.cutscene_player.is_playing()))
+		if event.is_action_pressed("character_menu") and not get_tree().paused and not talking:
 			get_viewport().set_input_as_handled()
 			open()
 		return
@@ -116,7 +131,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
-	elif event.is_action_pressed("item_drop"):
+	elif event.is_action_pressed("menu_tab_prev") or event.is_action_pressed("menu_tab_next"):
+		get_viewport().set_input_as_handled()
+		set_tab(1 - tab)
+	elif event.is_action_pressed("item_drop") and tab == 0:
 		get_viewport().set_input_as_handled()
 		drop_selected()
 
@@ -429,12 +447,29 @@ func _build() -> void:
 	_title.theme_type_variation = &"HeaderMedium"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_title)
-	top.add_child(_label("Close: I / Esc  ·  Share / Circle", 15, MUTED))
+	for i in 2:
+		var tb := Button.new()
+		tb.text = ["Character", "Journal"][i]
+		tb.toggle_mode = true
+		tb.custom_minimum_size = Vector2(150, 40)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.pressed.connect(set_tab.bind(i))
+		top.add_child(tb)
+		_tab_buttons.append(tb)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(24, 0)
+	top.add_child(gap)
+	_keys_label = _label(_keys_text(), 15, MUTED)
+	top.add_child(_keys_label)
+	InputHints.device_changed.connect(_on_device_changed)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 28)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(body)
+	_character_page = body
+	_journal_page = _build_journal()
+	outer.add_child(_journal_page)
 	body.add_child(_build_stats())
 	body.add_child(VSeparator.new())
 	body.add_child(_build_equipment())
@@ -607,3 +642,179 @@ func _wire_focus() -> void:
 		var last := _pack_buttons[row * COLUMNS + COLUMNS - 1]
 		last.focus_neighbor_right = last.get_path_to(_d_primary)
 	_d_primary.focus_neighbor_left = _d_primary.get_path_to(_pack_buttons[COLUMNS - 1])
+
+
+# --- Journal -------------------------------------------------------------------------------
+
+func set_tab(t: int) -> void:
+	tab = clampi(t, 0, 1)
+	_character_page.visible = tab == 0
+	_journal_page.visible = tab == 1
+	for i in _tab_buttons.size():
+		_tab_buttons[i].button_pressed = i == tab
+	if tab == 1:
+		refresh_journal()
+	elif is_open() and not _pack_buttons.is_empty():
+		_pack_buttons[maxi(selected_index, 0)].grab_focus()
+
+
+func _build_journal() -> Control:
+	var page := HBoxContainer.new()
+	page.add_theme_constant_override("separation", 28)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.visible = false
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(460, 0)
+	left.add_child(_header("Quests"))
+	_quest_list = VBoxContainer.new()
+	_quest_list.add_theme_constant_override("separation", 4)
+	left.add_child(_quest_list)
+	left.add_child(_header("Lore"))
+	_lore_list = VBoxContainer.new()
+	_lore_list.add_theme_constant_override("separation", 4)
+	left.add_child(_lore_list)
+	page.add_child(left)
+	page.add_child(VSeparator.new())
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 10)
+	_quest_title = _label("", 26, ACCENT)
+	_quest_title.theme_type_variation = &"HeaderMedium"
+	right.add_child(_quest_title)
+	_quest_body = RichTextLabel.new()
+	_quest_body.bbcode_enabled = true
+	_quest_body.fit_content = true
+	_quest_body.scroll_active = false
+	_quest_body.add_theme_font_size_override("normal_font_size", 18)
+	right.add_child(_quest_body)
+	page.add_child(right)
+	return page
+
+
+func refresh_journal() -> void:
+	for c in _quest_list.get_children():
+		_quest_list.remove_child(c)
+		c.queue_free()
+	_refresh_lore()
+	var quests := GameState.quests
+	var ids: Array[String] = quests.active_ids()
+	var done := quests.done_ids()
+	done.sort()
+	ids.append_array(done)
+	var lore_open := journal_selected.begins_with("lore:") and StoryDirector.lore.has(journal_selected.trim_prefix("lore:"))
+	if ids.is_empty():
+		_quest_list.add_child(_label("No quests yet. People with a gold ! over their heads need help.", 16, MUTED))
+		_quest_title.text = ""
+		_quest_body.text = ""
+		if lore_open:
+			_select_lore(journal_selected.trim_prefix("lore:"))
+		return
+	if not lore_open and (journal_selected == "" or not ids.has(journal_selected)):
+		journal_selected = ids[0]
+	var first: Button = null
+	for id in ids:
+		var q := ItemDB.get_quest(id)
+		var b := Button.new()
+		var st := quests.status(id)
+		var tag: String = {QuestLog.Status.READY: "   (hand in)", QuestLog.Status.DONE: "   (done)"}.get(st, "")
+		b.text = q.title + tag
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(440, 40)
+		b.toggle_mode = true
+		b.button_pressed = id == journal_selected
+		b.pressed.connect(_select_quest.bind(id))
+		b.focus_entered.connect(_select_quest.bind(id))
+		_quest_list.add_child(b)
+		if first == null:
+			first = b
+	if lore_open:
+		_select_lore(journal_selected.trim_prefix("lore:"))
+	else:
+		_show_quest(journal_selected)
+	if is_open() and first:
+		first.grab_focus()
+
+
+## Lore entries read so far, then a count of how many are still undiscovered.
+func _refresh_lore() -> void:
+	for c in _lore_list.get_children():
+		_lore_list.remove_child(c)
+		c.queue_free()
+	var read := StoryDirector.read_lore()
+	for e in read:
+		var b := Button.new()
+		b.text = e.title
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(440, 36)
+		b.toggle_mode = true
+		b.button_pressed = journal_selected == "lore:" + e.id
+		b.pressed.connect(_select_lore.bind(e.id))
+		b.focus_entered.connect(_select_lore.bind(e.id))
+		_lore_list.add_child(b)
+	# Only entries on the player's current floor count ("somewhere on this floor").
+	var missing := 0
+	for e in StoryDirector.all_lore():
+		if e.floor_number == GameState.current_floor and not GameState.has_flag(e.read_flag()):
+			missing += 1
+	if missing > 0:
+		_lore_list.add_child(_label("%d inscription%s still unread somewhere on this floor." % [missing, "" if missing == 1 else "s"], 15, MUTED))
+
+
+func _select_lore(id: String) -> void:
+	journal_selected = "lore:" + id
+	for b in _quest_list.get_children():
+		if b is Button:
+			(b as Button).button_pressed = false
+	var entry: LoreEntry = StoryDirector.lore.get(id)
+	for b in _lore_list.get_children():
+		if b is Button:
+			(b as Button).button_pressed = (b as Button).text == entry.title
+	_quest_title.text = entry.title
+	var out := PackedStringArray()
+	out.append("[color=#%s]%s[/color]" % [MUTED.to_html(false), entry.location])
+	for p in entry.paragraphs():
+		out.append(p)
+		out.append("")
+	_quest_body.text = "\n".join(out)
+
+
+func _select_quest(id: String) -> void:
+	journal_selected = id
+	for b in _quest_list.get_children():
+		if b is Button:
+			(b as Button).button_pressed = (b as Button).text.begins_with(ItemDB.get_quest(id).title)
+	_show_quest(id)
+
+
+func _show_quest(id: String) -> void:
+	var q := ItemDB.get_quest(id)
+	var quests := GameState.quests
+	var st := quests.status(id)
+	_quest_title.text = q.title
+	var out := PackedStringArray()
+	if q.giver_name != "":
+		out.append("[color=#%s]From %s[/color]" % [MUTED.to_html(false), q.giver_name])
+	out.append(q.description)
+	out.append("")
+	for i in q.objectives.size():
+		var ok := quests.objective_done(id, i)
+		out.append("[color=#%s]%s %s[/color]" % [(GOOD if ok else Color(1, 1, 1)).to_html(false), "✓" if ok else "·",
+				quests.objective_line(id, i)])
+	if st == QuestLog.Status.READY:
+		out.append("[color=#%s]%s[/color]" % [GOOD.to_html(false), q.turn_in_text if q.turn_in_text != "" else "Return to the quest giver."])
+	elif st == QuestLog.Status.DONE:
+		out.append("[color=#%s]Completed.[/color]" % GOOD.to_html(false))
+	out.append("")
+	if q.reward_summary() != "":
+		out.append("[color=#%s]Reward: %s[/color]" % [GOLD.to_html(false), q.reward_summary()])
+	_quest_body.text = "\n".join(out)
+
+
+## The tab / close hint for the device in use.
+func _keys_text() -> String:
+	return "Tabs: %s / %s    Close: %s / %s" % [InputHints.label("menu_tab_prev"), InputHints.label("menu_tab_next"),
+			InputHints.label("character_menu"), InputHints.label("ui_cancel")]
+
+
+func _on_device_changed(_d: String) -> void:
+	_keys_label.text = _keys_text()

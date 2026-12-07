@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "rustfall"
+title = "Rustfall Survey Marker"
+location = "Rustfall Quarry"
+floor_number = 2
+text = "A brass survey marker, stamped LUMEN FORGE · STRATA TEST 7. The Spire's builders cut this quarry before anyone woke here.
+
+Someone has scratched beneath it: WHY WOULD A GAME NEED A TEST QUARRY?"

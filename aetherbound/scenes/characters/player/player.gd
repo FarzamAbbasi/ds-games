@@ -69,6 +69,13 @@ var state := State.GROUND
 var facing := Vector3.FORWARD            # flat direction the character model faces
 var is_sprinting := false
 var input_enabled := true
+## True during cutscenes: no input, and nothing can hurt the player.
+var cinematic := false
+## Name of whatever hit the player last (the death screen says what felled them).
+var last_hit_by := ""
+## Footstep sound family ("grass" or "stone"); FloorBase sets it from FloorData.footsteps.
+var footstep_surface := "grass"
+var _step_dist := 0.0
 ## True inside a safe zone (towns): enemies cannot hurt the player there.
 var in_safe_zone := false
 var lock_target: Enemy = null
@@ -103,6 +110,8 @@ var _knockback := Vector3.ZERO
 var _sprint_locked := false
 var _lock_lost_t := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+## The Interactable the interact button would use right now (the HUD shows its prompt).
+var focus_interactable: Interactable
 
 @onready var visual: Node3D = $Visual
 @onready var model: KnightModel = $Visual/KnightModel
@@ -239,7 +248,12 @@ func _physics_process(delta: float) -> void:
 		_combo_t -= delta
 		if _combo_t <= 0.0:
 			combo_index = 0
-	if _pressed("jump"):
+	_update_interaction()
+	# Cross is both jump and interact: with something in reach, it interacts instead.
+	var interacted := false
+	if focus_interactable and _pressed("interact"):
+		interacted = focus_interactable.interact(self)
+	if _pressed("jump") and not interacted and not (focus_interactable and Input.is_action_just_pressed("interact")):
 		_jump_buffered = jump_buffer
 	if _pressed("lock_target"):
 		toggle_lock()
@@ -269,10 +283,51 @@ func _physics_process(delta: float) -> void:
 		if was_airborne:
 			_land_t = 0.22
 			model.play_once("Jump_Land", 0.05)
+			AudioManager.play_at("land", global_position, -6.0)
+			Effects.dust(get_parent(), global_position, 0.8)
 	elif state == State.GROUND and not is_on_floor() and _coyote <= 0.0:
 		state = State.AIR
+	_footsteps(delta)
 	_face(delta)
 	_animate()
+
+
+## A footstep sound every stride while walking or running on the ground.
+func _footsteps(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or speed < 1.0 or not (state == State.GROUND or state == State.BLOCK):
+		_step_dist = 0.0
+		return
+	_step_dist += speed * delta
+	var stride := 2.3 if is_sprinting else 1.6
+	if _step_dist >= stride:
+		_step_dist -= stride
+		AudioManager.play_at("step_" + footstep_surface, global_position, -12.0 if speed < 4.0 else -8.0)
+
+
+# --- Interaction ---------------------------------------------------------------------------
+
+## Pick the closest usable Interactable in reach, preferring the ones the player faces.
+func _update_interaction() -> void:
+	focus_interactable = null
+	if not input_enabled or state != State.GROUND:
+		return
+	var best_score := INF
+	for n in get_tree().get_nodes_in_group("interactable"):
+		var it := n as Interactable
+		if it == null or not it.is_visible_in_tree() or not it.can_interact(self):
+			continue
+		var to := it.focus_point() - global_position
+		if absf(to.y) > 2.5:
+			continue
+		to.y = 0.0
+		var d := to.length()
+		if d > it.radius:
+			continue
+		var score := d - (facing.dot(to / d) if d > 0.05 else 1.0) * 0.8
+		if score < best_score:
+			best_score = score
+			focus_interactable = it
 
 
 # --- Locomotion ----------------------------------------------------------------------------
@@ -344,6 +399,8 @@ func _try_dodge(wish: Vector3) -> bool:
 	if not stamina.try_spend(dodge_stamina * (2.0 if sheet.is_overburdened() else 1.0)):
 		return false
 	_start_dodge(wish)
+	AudioManager.play_at("dodge", global_position, -4.0)
+	Effects.dust(get_parent(), global_position, 1.0)
 	return true
 
 
@@ -414,6 +471,8 @@ func _begin_attack(data: AttackData, damage: float, wish: Vector3) -> void:
 		_aim_attack(wish)
 	model.play_once(data.animation, 0.06, _attack_speed)
 	hitbox.begin(self, data, damage)
+	if damage > 0.0:
+		AudioManager.play_at("swing_heavy" if data.is_heavy else "swing_light", global_position + Vector3.UP, -3.0)
 
 
 # --- Skills and consumables ----------------------------------------------------------------
@@ -456,6 +515,8 @@ func use_skill(index: int, wish := Vector3.ZERO) -> String:
 		_end_block()
 	skill_cooldowns[index] = skill.cooldown
 	combo_index = 0
+	AudioManager.play_at("skill", global_position + Vector3.UP, -2.0)
+	Effects.burst(get_parent(), global_position + Vector3.UP, skill.icon_colour, 24)
 	if skill.heal_fraction > 0.0:
 		health.heal(health.max_health * skill.heal_fraction)
 	if skill.stamina_fraction > 0.0:
@@ -491,6 +552,7 @@ func drink_potion(index := -1) -> String:
 		_end_block()
 	health.heal(potion.item.heal_amount)
 	_potion_cd = 1.0
+	AudioManager.play_at("drink", global_position + Vector3.UP, -2.0)
 	if drink_attack:
 		_begin_attack(drink_attack, 0.0, Vector3.ZERO)
 	model.flash(Color(0.4, 1.0, 0.5), 0.4)
@@ -642,7 +704,9 @@ func _blocking(delta: float, wish: Vector3) -> void:
 func take_hit(info: DamageInfo) -> void:
 	if state == State.DEAD:
 		return
-	if in_safe_zone:
+	if is_instance_valid(info.source) and info.source.has_method("display_name"):
+		last_hit_by = info.source.display_name()
+	if in_safe_zone or cinematic:
 		info.result = DamageInfo.Result.IMMUNE
 		_report(info)
 		return
@@ -654,7 +718,8 @@ func take_hit(info: DamageInfo) -> void:
 	var to_attacker := -info.direction
 	if is_instance_valid(info.source):
 		to_attacker = _flat_dir_to(info.source.global_position, to_attacker)
-	var guarded := state == State.BLOCK and facing.dot(to_attacker) > cos(deg_to_rad(block_angle_deg * 0.5))
+	var guarded := state == State.BLOCK and not info.unblockable \
+			and facing.dot(to_attacker) > cos(deg_to_rad(block_angle_deg * 0.5))
 	if guarded:
 		_guard(info)
 		return
@@ -855,8 +920,24 @@ func _animate() -> void:
 		State.DODGE, State.ATTACK, State.HIT, State.DEAD:
 			return
 		State.BLOCK:
-			if _block_anim_t <= 0.0:
+			if _block_anim_t > 0.0:
+				return
+			var bv := Vector3(velocity.x, 0.0, velocity.z)
+			if bv.length() < 0.4:
 				model.play("Blocking", 0.12)
+				return
+			# Moving with the guard up: the legs walk while the arms hold the guard.
+			var right := facing.cross(Vector3.UP)
+			var f := bv.dot(facing)
+			var s := bv.dot(right)
+			var legs := "Walking_A"
+			var rate := clampf(bv.length() / 1.6, 0.6, 1.4)
+			if absf(s) > absf(f):
+				legs = "Running_Strafe_Right" if s > 0.0 else "Running_Strafe_Left"
+				rate *= 0.55
+			elif f < 0.0:
+				legs = "Walking_Backwards"
+			model.play_layered(legs, "Blocking", rate)
 		State.AIR:
 			if model.current_clip() != "Jump_Start" or velocity.y < 1.0:
 				model.play("Jump_Idle", 0.25)

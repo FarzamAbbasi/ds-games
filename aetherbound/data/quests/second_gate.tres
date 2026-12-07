@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/quest/quest_data.gd" id="1_q"]
+[ext_resource type="Script" path="res://scripts/quest/quest_objective.gd" id="2_o"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="3_item"]
+[ext_resource type="Resource" path="res://data/items/ironheart_charm.tres" id="r0"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2_o")
+kind = 2
+target = "The Cinder Ridge"
+count = 1
+text = "Climb to the Cinder Ridge"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2_o")
+kind = 4
+target = "second_gate_door"
+count = 1
+text = "Examine the Second Gate"
+
+[resource]
+script = ExtResource("1_q")
+id = "second_gate"
+title = "The Second Gate"
+description = "Pell wants eyes on the Second Gate atop the Cinder Ridge. Climb the pass and examine the seal."
+giver_npc = "pell"
+giver_name = "Pell Ashby"
+turn_in_npc = "pell"
+turn_in_text = "Return to Pell at the Ironvein Waystone"
+prerequisite = "rustfall_quarry"
+min_level = 7
+objectives = Array[ExtResource("2_o")]([SubResource("o0"), SubResource("o1")])
+reward_xp = 450
+reward_gold = 160
+reward_items = Array[ExtResource("3_item")]([ExtResource("r0")])
+reward_counts = PackedInt32Array(1)
+reward_rarity = 1
