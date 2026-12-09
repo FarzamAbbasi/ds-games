@@ -80,7 +80,7 @@ aetherbound/
 │   ├── event_bus.gd  settings.gd  item_database.gd  game_state.gd  scene_loader.gd  story_director.gd  save_manager.gd
 │   └── audio_manager.gd  effects.gd  input_hints.gd  net.gd
 ├── assets/                    imported third-party art (CC0 / OFL) and generated audio, never edited by hand
-│   ├── audio/{sfx,music,ambience}/  48 original .ogg files written by tools/make_audio.py
+│   ├── audio/{sfx,music,ambience}/  54 original .ogg files written by tools/make_audio.py
 │   ├── characters/kaykit/     Knight.glb (+ 70 animations), LICENSE.txt
 │   ├── characters/kaykit_skeletons/  Skeleton_Warrior/Minion.glb, axe, blade, shield (.gltf), LICENSE.txt
 │   ├── characters/kaykit_npcs/       Barbarian, Mage, Rogue, Rogue_Hooded (.glb), LICENSE.txt
@@ -128,10 +128,14 @@ aetherbound/
 │       │                      solid_props, enemy_spawner, loot_drop, interactable, aoe_telegraph,
 │       │                      atmosphere (day/night and weather), net_avatars (remote climbers)
 │       ├── interactables/     chest, gate, lever, scene_door, lore_stone, waystone_rest (built in code)
-│       ├── dungeon/           dungeon_builder.gd, crypt.tscn (the Hollow Crypt), keep_hall.tscn (Varkhal's arena)
-│       └── floors/            floor_001/floor_001.tscn, floor_002/floor_002.tscn (the Ironvein Highlands)
-├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test, net_test
-├── tools/                     make_audio.py (synthesises every sound), make_floor2.py (writes Floor 2's scene and data)
+│       ├── dungeon/           dungeon_builder.gd, crypt.tscn (the Hollow Crypt), keep_hall.tscn (Varkhal's arena),
+│       │                      cinder_forge.tscn (Korrath's arena, beyond the Second Gate),
+│       │                      briar_throne.tscn, drowned_chapel.tscn, sunken_vault.tscn (Floors 3–5's boss arenas)
+│       └── floors/            floor_001/floor_001.tscn, floor_002/floor_002.tscn (the Ironvein Highlands),
+│                              floor_003 (Thornwild), floor_004 (Mirrorfall Lakes), floor_005 (the Sunken Dunes)
+├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test, net_test, forge_test, floors_test
+├── tools/                     make_audio.py (synthesises every sound), make_floor2.py (writes Floor 2's scene and data),
+│                              floorgen.py (writes a whole floor from one description), make_floors_3_5.py (Floors 3–5)
 └── docs/                      this file, MILESTONES.md
 ```
 
@@ -282,6 +286,14 @@ walked away. Drops vanish after 180 s.
 4. Create `data/floors/floor_00N.tres` (Inspector → New FloorData) and set `scene_path`.
 
 `GameState.enter_floor(N)` then works with no code changes.
+
+**Or generate one** (Milestone 11): describe the floor in a Python dict and pass it to
+`tools/floorgen.py`'s `build_floor()`, as `tools/make_floors_3_5.py` does for Floors 3–5. One
+description gives the FloorData, the scene (terrain, sky, camp, Waystone, zones, landmarks,
+props, grass, lakes, spawners, NPCs, lore stones, the sealed gate), two enemy types and their
+loot, items, a merchant, a guide and four quests with dialogue, lore, four story events, and the
+boss arena with its boss. Roads are pinned to even ramps by chains of small plateaus, so they are
+always walkable.
 
 ### Waystone – `scenes/world/common/waystone.tscn`
 ```
@@ -633,6 +645,10 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
 | 7 | Save + death | ✅ Three JSON slots with backups, autosave, Waystone rest, Continue and Load Game, a death screen with choices, hardcore mode |
 | 8 | Expansion | ✅ Original synthesised sound, music and ambience with volume settings, particle effects, day/night, weather, device-aware prompts, Floor 2 (Ironvein Highlands: two enemy variants, NPCs, a smith, three quests, lore), Waystone travel. Floors 3–5 and a Floor 2 boss are not built yet. |
 | 9 | Multiplayer | ✅ ENet host/join (pause menu or command line), host-checked roster, movement and chat, remote climbers with interpolation, chat with party channel and commands, parties with a HUD frame and shared kill credit. Shared enemies, accounts, guilds and trading are designed, not built. |
+| 10 | The Second Gate | ✅ The Cold Seal quest (Cinder Cores), the Cinder Forge arena, Korrath (3 phases, summons, epic loot), Floor 3 unlock, three cutscenes |
+| 11 | Floors 3–5 | ✅ Thornwild, Mirrorfall Lakes and the Sunken Dunes from a shared floor generator: camps, guides, merchants, two enemy types each, four quests each, lore, sealed gates, three bosses (Vexis, Ysolde, Ankharet), Waystone travel to all five floors |
+| 12 | Shared enemies | Host-simulated enemies in multiplayer |
+| 13 | Polish | Button icons, hardcore memorial |
 
 ---
 

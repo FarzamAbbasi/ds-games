@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "odo"
+lines = "== start
+[quest_ready:thornwild_hunt] -> hunt_turn_in
+[quest_active:thornwild_hunt] -> hunt_waiting
+[quest_available:thornwild_hunt] -> hunt_offer
+[quest_active:thornwild_welcome, !flag:met_odo] -> first_meet
+Odo: Remedies for every wound, and a few for wounds you haven't had yet.
+-> menu
+== first_meet
+{set_flag:met_odo}
+Odo: Wren sent you. Odo Brack. I make the draughts that keep Briarhold standing, and I sell the blades that keep it honest.
+Odo: Anything you need, I have. Anything you find, I'll probably buy.
+-> menu
+== hunt_offer
+Odo: The Bramble Maze used to be my garden. Now the dead tend it, and badly.
+Odo: Break six Thornbound Thralls and two Briar Sentinels, and bring me four Briar Hearts from their chests. I'll make it worth your while.
+* Consider it done. -> end {start_quest:thornwild_hunt}
+* Not today. -> end
+== hunt_waiting
+Odo: Six Thralls, two Sentinels, four Briar Hearts. The maze is east.
+== hunt_turn_in
+Odo: Still beating. Lovely. Put them in the jar, quickly.
+{complete_quest:thornwild_hunt}
+Odo: That sabre grew in my back garden. Wren was asking for you, too.
+== menu
+* Show me your wares. -> end {shop}
+* Farewell. -> end
+"

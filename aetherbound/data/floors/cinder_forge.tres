@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 2
+display_name = "The Cinder Forge"
+subtitle = "Beyond the Second Gate"
+scene_path = "res://scenes/world/dungeon/cinder_forge.tscn"
+recommended_level = 9
+music_town = "dungeon"
+music_wild = "dungeon"
+ambience = "dungeon"
+footsteps = "stone"
+loading_tips = PackedStringArray("Korrath's shield turns your blows aside only from the front. Circle him.", "The forge floor erupts in rings of fire. Watch for the red circles and roll out.", "In his last phase Korrath calls Rustbone Thralls from the slag. Clear them fast or keep moving.", "Stepping back onto the threshold makes him reset. Use it to catch your breath, at the cost of the fight.")

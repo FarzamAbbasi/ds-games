@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "tamsin"
+lines = "== start
+[quest_ready:mirrorfall_hunt] -> hunt_turn_in
+[quest_active:mirrorfall_hunt] -> hunt_waiting
+[quest_available:mirrorfall_hunt] -> hunt_offer
+[quest_active:mirrorfall_welcome, !flag:met_tamsin] -> first_meet
+Tamsin: Ferry's running, stores are open. Pay in gold or pay in shards.
+-> menu
+== first_meet
+{set_flag:met_tamsin}
+Tamsin: Ilse's newest. Tamsin Reed. I run the ferry, and the stores, and most of what's left of this town.
+Tamsin: Draughts, blades, a decent cloak. All for sale. And I buy what the lakes give up.
+-> menu
+== hunt_offer
+Tamsin: The Glass Shallows used to be our fishing grounds. Now the drowned walk there, and the Sentinels with mirrors for hearts.
+Tamsin: Break six Drowned Thralls and two Mirror Sentinels, and bring me four Mirror Shards. I'll see you're paid.
+* Consider it done. -> end {start_quest:mirrorfall_hunt}
+* Not today. -> end
+== hunt_waiting
+Tamsin: Six Thralls, two Sentinels, four shards. The Shallows are east.
+== hunt_turn_in
+Tamsin: Shards. Wrap them up. Don't look at them.
+{complete_quest:mirrorfall_hunt}
+Tamsin: That blade's from the shore forge. Ilse was asking after you, too.
+== menu
+* Show me your wares. -> end {shop}
+* Farewell. -> end
+"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "buried_bazaar"
+title = "The Bazaar Ledger"
+location = "The Buried Bazaar"
+floor_number = 5
+text = "A stone ledger by a buried doorway: LUMEN FORGE · BIOME 5 · CITY GENERATOR (UNFINISHED).
+
+Beneath it the stalls are carved, the goods are carved, even the shoppers are carved. None of them have faces yet."

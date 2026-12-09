@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "briar_crown"
+display_name = "The Briar Crown"
+description = "A circlet of living thorn that Vexis wore through bone. It has stopped growing now. Mostly."
+kind = 0
+slot = 3
+icon = "helmet"
+icon_colour = Color(0.6, 0.9, 0.45, 1)
+weight = 1.5
+value = 600
+required_level = 13
+max_stack = 1
+defense = 12.0
+vitality = 3
+max_health = 40.0

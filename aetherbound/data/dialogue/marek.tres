@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "marek"
+lines = "== start
+[quest_ready:dunes_warden] -> warden_turn_in
+[quest_active:dunes_warden] -> warden_waiting
+[quest_available:dunes_warden] -> warden_offer
+[quest_ready:dunes_survey] -> survey_turn_in
+[quest_active:dunes_survey] -> survey_waiting
+[quest_available:dunes_survey] -> survey_offer
+[quest_ready:dunes_welcome] -> welcome_turn_in
+[quest_active:dunes_welcome] -> welcome_waiting
+[quest_available:dunes_welcome] -> welcome_offer
+[quest_done:dunes_warden] -> after_warden
+Marek: Water's cold, shade's free. Sit a while.
+-> menu
+== welcome_offer
+Marek: Ilse said a climber was coming up through the lakes. Marek Sallow. I run caravans. Well. I will, when there's somewhere to run them to.
+Marek: This is the Sunken Dunes, $name. Sand, sun and a whole city underneath.
+Marek: Meet Zara, the glass trader, at the bazaar. Then go and look at the Buried Bazaar to the east. The real one, under the sand.
+* I'll do both. -> end {start_quest:dunes_welcome}
+* Later. -> end
+== welcome_waiting
+Marek: Zara's at the bazaar, the Buried Bazaar's east. Come back when you've seen both.
+== welcome_turn_in
+Marek: Rooftops sticking out of the sand like gravestones. And the dead walking on them.
+{complete_quest:dunes_welcome}
+Marek: Take these draughts. Zara will want help. She always wants something.
+== survey_offer
+Marek: I need this floor charted before any caravan moves.
+Marek: West there's a sinkhole where the sand drained into the city. Kesh Sinkhole. Find it. Then climb the Sunspire Dune to the north. There's a gate up there, buried.
+* I'll go. -> end {start_quest:dunes_survey}
+* Not yet. -> end
+== survey_waiting
+Marek: The sinkhole west, then the Sunspire Dune north. Look at the gate and come back.
+== survey_turn_in
+Marek: Until the caravan comes home, it says? Then it's an instruction, not a riddle.
+{complete_quest:dunes_survey}
+{set_flag:fifth_gate_unsealed}
+Marek: Every caravan master carries a homecoming horn. Mine's never been blown. Cover your ears.
+-> warden_offer
+== warden_offer
+Marek: Whatever's under that gate has been counting gold since before the sand. Go down there and stop the counting.
+* I'll go through. -> end {start_quest:dunes_warden}
+* Give me a moment. -> end
+== warden_waiting
+Marek: The Fifth Gate's open. Down into the vault. Bring back a story, at least.
+-> menu
+== warden_turn_in
+Marek: You're back. The well came up to the brim when he fell. Never seen that.
+{complete_quest:dunes_warden}
+Marek: Take the sigil. Above us there's scaffolding and light and nothing else. Not yet.
+== after_warden
+Marek: Nothing above us but scaffolding for now. Rest. Whatever comes next, you'll be the first to see it.
+-> menu
+== menu
+* What is this place? -> place
+* Farewell. -> end
+== place
+Marek: The Spire's fifth floor. A city under the sand. The Buried Bazaar east, Kesh Sinkhole west, the Sunspire Dune north.
+Marek: Rest at the Waystone and it will carry you back down whenever you need.
+-> menu
+"

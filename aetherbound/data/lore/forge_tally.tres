@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "forge_tally"
+title = "The Forge Tally"
+location = "The Cinder Forge"
+floor_number = 2
+text = "Iron tally marks cover the wall by the anvils, thousands of them, cut in neat blocks of five.\n\nAt the bottom, newer and shakier: EVERY CLIMBER WHO TURNED BACK. HE COUNTS THEM. HE IS PROUD OF THE NUMBER."

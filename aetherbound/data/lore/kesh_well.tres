@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "kesh_well"
+title = "The Well of Kesh"
+location = "Oasis of Kesh"
+floor_number = 5
+text = "The well is deeper than the floor is thick. Drop a stone and you never hear it land.
+
+Marek says the water tastes of iron, then thorn, then lake, depending on the day. Every floor below drinks from the same place."

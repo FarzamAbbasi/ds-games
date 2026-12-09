@@ -6,6 +6,11 @@
 script = ExtResource("1_d")
 id = "hadda"
 lines = "== start
+[quest_ready:the_cold_seal] -> seal_turn_in
+[quest_active:the_cold_seal] -> seal_waiting
+[quest_available:the_cold_seal] -> seal_offer
+[quest_available:the_iron_warden] -> warden_offer
+[quest_active:the_iron_warden] -> warden_waiting
 [quest_ready:rustfall_quarry] -> quarry_turn_in
 [quest_active:rustfall_quarry] -> quarry_waiting
 [quest_available:rustfall_quarry] -> quarry_offer
@@ -28,6 +33,27 @@ Hadda: Six Thralls, two Sentinels, four lumps of ore. The quarry's east along th
 Hadda: Ore! Real ore. Give it here.
 {complete_quest:rustfall_quarry}
 Hadda: That longsword's from the first good pour in a month. Pell was asking for you, too.
+== seal_offer
+Hadda: Pell says the seal on that gate is cold as winter. Cold's just heat that hasn't been given anything to burn.
+Hadda: The Ironbound Sentinels carry cinder cores in their ribs, coals from the old forge that never go out. Bring me three and I'll pour something hot enough to wake it.
+* I'll bring the cores. -> end {start_quest:the_cold_seal}
+* Not yet. -> end
+== seal_waiting
+Hadda: Three cinder cores. The Ironbound carry them. Break them open and mind your fingers.
+-> menu
+== seal_turn_in
+Hadda: Three of them, still glowing. Stand back from the anvil.
+{complete_quest:the_cold_seal}
+{set_flag:second_gate_unsealed}
+Hadda: There. Feel that? Up on the ridge, the seal just went warm.
+-> warden_offer
+== warden_offer
+Hadda: Whatever sleeps past that gate has been waiting for the climb to remember it. Go through and put it down before it remembers us.
+* I'll go through. -> end {start_quest:the_iron_warden}
+* Give me a moment. -> end
+== warden_waiting
+Hadda: The Second Gate's open. Through it, into the forge. Don't come back on a stretcher; I'm out of stretchers.
+-> menu
 == menu
 * Show me your wares. -> end {shop}
 * Farewell. -> end

@@ -1293,10 +1293,187 @@ godot --headless --path . res://tests/flow_test.tscn       # 9
 
 ---
 
-## Beyond Milestone 9
-All nine planned milestones are built. Natural next steps:
-- **Shared enemies and bosses,** simulated by the host and synchronised to clients.
-- **Floors 3–5,** using `tools/make_floor2.py` as the pattern, and a Floor 2 boss to open the
-  Second Gate.
-- **Button icons** instead of text prompts. **Hardcore memorial graves.**
-- **A dedicated headless server build,** with an account and persistence service (ARCHITECTURE §10).
+## ✅ Milestone 10 – The Second Gate and Korrath (complete)
+
+### Completed features
+- **The Cold Seal** (Hadda; after The Second Gate, level 8):
+  - Ironbound Sentinels now drop **Cinder Cores**, coals from the old forge. That works out to
+    about one per two Sentinels.
+  - Bring Hadda three. She forges the heat that wakes the seal (world flag
+    `second_gate_unsealed`), and the gate on the Cinder Ridge opens.
+  - The sealed gate's text now points to Hadda.
+- **The Cinder Forge,** a new arena beyond the Second Gate:
+  - Built with the dungeon builder in forge colours, with Floor 2's Rustbone and Ironbound
+    skeletons in the approach.
+  - An arena gate, a lore stone (the Forge Tally) and a golden hoard chest after the fight.
+- **Korrath, Warden of the Second Gate:**
+  - Level 10 with 1,800 health, hitting harder than Varkhal. He wears an axe and shield, and
+    rusted iron is riveted into his bones.
+  - Three phases: The Forge Wakes, Rivets Glowing and White Heat.
+  - Ground slams and rings of fire grow with each phase. He calls Rustbone Thralls in phases 2
+    and 3.
+  - He enrages at 4½ minutes and resets if you leave the arena.
+  - When he falls: two epic (or better) drops from a new loot table, Floor 3 unlocked, and the
+    hoard appears.
+- **The Iron Warden** quest: Hadda sends you through, and Pell takes the report and gives the
+  epic Sigil of the Second Gate.
+- **New items:** Korrath's Cinderblade (greatsword), the Ironwarden Aegis (shield), the Sigil of
+  the Second Gate and Cinder Cores.
+- **Three cutscenes:**
+  - the seal waking on the ridge
+  - Korrath's introduction (KORRATH · Warden of the Second Gate)
+  - FLOOR 3 UNLOCKED
+- **Dialogue:** Pell and Hadda have new lines before, during and after.
+- **Test maintenance:** story_test and world_test now count Floor 1's own content, so new floors
+  don't break them.
+
+### Files
+- **All content is written by `tools/make_floor2.py`,** now extended:
+  - `data/bosses/iron_warden.tres`
+  - `scenes/characters/enemies/skeleton/iron_warden_model.tscn`
+  - `scenes/world/dungeon/cinder_forge.tscn`, `data/floors/cinder_forge.tres`
+  - `data/loot/{iron_warden,forge_hoard}.tres`
+  - four items
+  - `data/quests/{the_cold_seal,the_iron_warden}.tres`
+  - `data/story/{events,cutscenes}/{second_gate_wakes,korrath_wakes,second_gate_open}.tres`
+  - `data/lore/forge_tally.tres`
+  - updated: Pell's and Hadda's dialogue, the Ironbound loot table, and the Floor 2 scene (the
+    gate now leads into the forge)
+- **New test:** `tests/forge_test.{gd,tscn}`
+- **Updated tests:** `tests/story_test.gd`, `tests/world_test.gd`
+
+### How to run
+Play Floor 2 through The Second Gate, then talk to Hadda. Collect three cores from Ironbound
+Sentinels in the quarry and on the pass, and the gate opens.
+
+### How to test
+```bash
+godot --headless --path . res://tests/forge_test.tscn   # 68 checks (windowed: -- --shots=DIR for 4 screenshots)
+```
+The forge test covers:
+- the data
+- the quest chain through real dialogue
+- the gate leading into the forge
+- the whole fight: waking, phases, summons, defeat, loot and the hoard
+- leaving, Pell's reward, and Korrath staying dead
+- each cutscene becoming due at the right moment
+
+### Test results (2026-12-09)
+- **Headless:** all 11 suites pass. forge 68, net 107, expansion 99, save 91, story 56, boss 73,
+  world 123, rpg 131, combat 65, smoke 28, flow 9: **850 checks**.
+- **Windowed:** the forge test passes. The gate, forge, Korrath and victory screenshots were
+  reviewed.
+
+### Known issues / limitations
+- **Korrath reuses the Warden's attack set** (cleave, sweep, spin) with his own phases, colours and
+  summons. He doesn't have unique animations.
+- **Until Milestone 11, Floor 3 was unlocked but not yet built.** Milestone 11 built it.
+
+---
+
+## ✅ Milestone 11 – Floors 3, 4 and 5 (complete)
+
+### Completed features
+- **A floor generator,** `tools/floorgen.py`. One Python description of a floor writes everything:
+  - FloorData, and the scene: terrain, sky, camp, Waystone, zones, landmarks, props, grass,
+    lakes, enemy camps, NPCs, lore stones and the sealed gate
+  - two enemy types with tinted KayKit skeleton models and loot tables, and the floor's items
+  - a guide and a merchant with dialogue and a shop, and four quests
+  - lore entries, four story events (arrival, the gate waking, the boss's introduction, the gate
+    opening)
+  - the boss arena (dungeon builder) and the boss (three phases, summons, epic loot, a hoard)
+  - Every floor uses Floor 2's proven layout. Each road is pinned to an even ramp by a chain of
+    small plateaus, so it is always a walkable climb, whatever the terrain noise does.
+- **Floor 3, Thornwild** (level 10+): a dense forest.
+  - Camp: Briarhold. Guide: Wren Holloway. Herbalist and merchant: Odo Brack.
+  - Thornbound Thralls and Briar Sentinels.
+  - The Bramble Maze, Hollowroot (a sunken grove with a pond), the Thorn Crown.
+  - Boss: **Vexis, Warden of the Third Gate**, in the Briar Throne (level 14, 2,600 health).
+- **Floor 4, Mirrorfall Lakes** (level 13+): misty lakes with waterlilies.
+  - Camp: Stillwater Landing. Guide: Sister Ilse. Ferrywoman and merchant: Tamsin Reed.
+  - Drowned Thralls and Mirror Sentinels.
+  - The Glass Shallows, Mirrorfall Mere, the Weeping Ridge.
+  - Boss: **Ysolde, Warden of the Fourth Gate**, in the Drowned Chapel (level 17, 3,500 health,
+    fast and shieldless).
+- **Floor 5, the Sunken Dunes** (level 16+): sand dunes over a buried city, with no grass or
+  rain.
+  - Camp: the Oasis of Kesh, with a pool. Guide: Marek Sallow. Glass trader and merchant: Zara
+    Quell.
+  - Sandscour Thralls and Dune Sentinels.
+  - The Buried Bazaar, Kesh Sinkhole (a tower sunk into the sand), the Sunspire Dune.
+  - Boss: **Ankharet, Warden of the Fifth Gate**, in the Sunken Vault (level 20, 4,600 health).
+- **Each floor has four quests:**
+  1. **Welcome** (guide): meet the merchant and look at the first site.
+  2. **Hunt** (merchant): kill six Thralls and two Sentinels and bring four of the floor's
+     material (Briar Hearts, Mirror Shards, Sun Glass).
+  3. **Survey** (guide): find the second site, climb to the ridge and examine the sealed gate.
+     On the turn-in the guide opens the seal, and a cutscene shows the gate waking.
+  4. **Warden** (guide): go through the gate and defeat the boss. The reward is an epic sigil.
+- **The unlock chain:** Vexis unlocks Floor 4, Ysolde unlocks Floor 5. Ankharet's fall ends with
+  FLOOR 5 CLEARED. Content honestly ends there: the last lore stone reads "CONTENT ENDS HERE".
+- **The Waystone** lists and travels to all five floors.
+- **New gear:** 25 items, including a superior healing draught (150 health), and weapons, shields,
+  helmets, cloaks and sigils that scale with each floor.
+- **12 lore entries,** 12 story events, 6 new NPC dialogues.
+- **New audio:** music and ambience for each floor (Thornwild in F Lydian, Mirrorfall bells in
+  E-flat, the Dunes in D Phrygian dominant), synthesised by `tools/make_audio.py`.
+
+### Files
+- **New tools:** `tools/floorgen.py`, `tools/make_floors_3_5.py`
+- **Updated tool:** `tools/make_audio.py` (`floors_3_5()`, appended so the earlier sounds are
+  unchanged)
+- **Generated content:**
+  - scenes: `scenes/world/floors/floor_00{3,4,5}/`,
+    `scenes/world/dungeon/{briar_throne,drowned_chapel,sunken_vault}.tscn`, and 9 skeleton
+    models in `scenes/characters/enemies/skeleton/`
+  - `data/floors/` (6), `data/enemies/` (6), `data/bosses/` (3), `data/loot/` (12),
+    `data/items/` (25), `data/merchants/` (3), `data/dialogue/` (6), `data/quests/` (12),
+    `data/lore/` (12), `data/story/{events,cutscenes}/` (12 each)
+- **Audio:** `assets/audio/{music,ambience}/{thornwild,mirrorfall,dunes}.ogg`
+- **New test:** `tests/floors_test.{gd,tscn}`
+- **Updated:** `scenes/menus/main_menu.tscn` (build label), README, ARCHITECTURE
+
+### How to run
+Play on from Floor 2: after Korrath falls, rest at a Waystone and travel to Floor 3. Each guide
+starts the floor's quest chain.
+
+### How to test
+```bash
+godot --headless --path . res://tests/floors_test.tscn   # 253 checks (windowed: -- --shots=DIR for 16 screenshots)
+python3 tools/make_floors_3_5.py                         # regenerates Floors 3–5
+```
+The floors test plays each floor in turn:
+- the data
+- arriving at the Waystone, the camp, the music, and every enemy camp filled with the floor's
+  own skeletons
+- walkable roads to the ridge and to both sites
+- all four quests through real dialogue, kills and zones
+- the sealed gate, the guide opening it, the arena and the whole boss fight
+- the unlock, the return, the sigil and the merchant's shop
+- every cutscene becoming due at the right moment
+- Waystone travel to all five floors
+
+### Test results (2026-12-09)
+- **Headless:** all 12 suites pass. floors 253, forge 68, net 107, expansion 99, save 91,
+  story 56, boss 73, world 136, rpg 131, combat 65, smoke 28, flow 9: **1,116 checks**, with no
+  errors or leaks.
+- **Windowed:** the floors test passes. Camp, gate, site and boss screenshots of all three floors
+  were reviewed.
+
+### Known issues / limitations
+- **All three bosses reuse the Warden's attack set** (cleave, sweep, spin). Each has its own
+  phases, colours, tint, weapon and summons, but no unique animations.
+- **The floors share one layout** (camp south, sites east and west, the gate north) with
+  different terrain, colours, props, weather and buildings. Hand-made layouts would vary more.
+- **Lakes are flat water planes.** Enemies near the shore can stand ankle-deep in them.
+- **Footsteps on Floors 3–5 use the grass sounds,** including on sand.
+
+---
+
+## ⏭ Milestone 12 – Shared enemies (next)
+- In multiplayer, the host simulates every enemy and boss. Clients see the same enemies, in the
+  same places, and their hits count.
+- A test with a host and a client.
+
+## Later
+- **Milestone 13:** button icons and the hardcore memorial.

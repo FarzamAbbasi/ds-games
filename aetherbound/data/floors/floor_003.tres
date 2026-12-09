@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 3
+display_name = "Thornwild"
+subtitle = "A forest that grew around the bones of the Spire"
+scene_path = "res://scenes/world/floors/floor_003/floor_003.tscn"
+recommended_level = 10
+music_town = "thornwild"
+music_wild = "thornwild"
+ambience = "thornwild"
+footsteps = "grass"
+outdoors = true
+weather_weights = {"clear": 2, "cloudy": 3, "rain": 3, "mist": 3}
+loading_tips = PackedStringArray("Thornbound Thralls come in threes. Back up to a tree so they cannot surround you.", "Briar Sentinels block often. A heavy blow or a parry opens them up.", "Odo buys Briar Hearts. Nobody knows what he does with them, and he prefers it that way.", "Rest at a Waystone to travel between the floors you have opened.", "Mist pools under the Thornwild canopy at dusk. Stay on the paths.")

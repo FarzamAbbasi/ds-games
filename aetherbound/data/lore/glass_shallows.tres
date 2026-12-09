@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "glass_shallows"
+title = "The Reflection Test"
+location = "The Glass Shallows"
+floor_number = 4
+text = "A plaque under the shallow water: LUMEN FORGE · BIOME 4 · REFLECTION PASS.
+
+Your reflection in the broken mirrors around it moves a moment after you do. Sometimes it does not move at all."

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "floor3_arrival"
+lines = "fade out 0.01
+shot 90,70,120 -> 30,40,70 8.0 look 0,20,-60 -> 0,22,0
+fade in 1.5
+title FLOOR 3 | Thornwild
+say The Waystone lets go, and the air is warm, wet and green.
+say A forest has grown over this floor, thick enough to hide the sky in places. Far to the north, briars crown a ridge.
+waitshot
+shot 30,40,70 -> @player+3,3,6 4.0 look 0,22,0 -> @player+0,1.4,0
+say Wren: Stay on the paths until you know which trees bite. That's a joke. Mostly.
+waitshot
+"

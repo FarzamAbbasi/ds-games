@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "fourth_gate_water"
+title = "The Wet Seal"
+location = "The Weeping Ridge"
+floor_number = 4
+text = "Water runs up the Fourth Gate's seal, against all sense, and vanishes at the top. Carved in the arch: THE WARDEN OF WATER SLEEPS UNTIL THE CHAPEL IS RUNG.
+
+The chapel in question is at the bottom of the lake."

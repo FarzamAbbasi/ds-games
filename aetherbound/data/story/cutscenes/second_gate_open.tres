@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "second_gate_open"
+lines = "shot @player+0,3,4 -> @player+0,24,26 7.0 look @player+0,1.5,0 -> 0,300,-420
+say Down in Ironvein Camp, Hadda's forge roars up on its own.
+say Overhead, the underside of the third floor catches the light for the first time.
+waitshot
+title FLOOR 3 UNLOCKED | The climb goes on
+wait 2.5
+say Pell: Back to the Waystone, climber. Everyone heard that one.
+"

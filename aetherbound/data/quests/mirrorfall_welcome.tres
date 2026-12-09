@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/quest/quest_data.gd" id="1_q"]
+[ext_resource type="Script" path="res://scripts/quest/quest_objective.gd" id="2_o"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="3_item"]
+[ext_resource type="Resource" path="res://data/items/superior_healing_draught.tres" id="r0"]
+
+[sub_resource type="Resource" id="o0"]
+script = ExtResource("2_o")
+kind = 3
+target = "tamsin"
+count = 1
+text = "Meet Tamsin Reed"
+
+[sub_resource type="Resource" id="o1"]
+script = ExtResource("2_o")
+kind = 2
+target = "The Glass Shallows"
+count = 1
+text = "Look over The Glass Shallows"
+
+[resource]
+script = ExtResource("1_q")
+id = "mirrorfall_welcome"
+title = "Still Water"
+description = "Sister Ilse met you at the Stillwater Waystone. Meet Tamsin, the ferrywoman, then look at the Glass Shallows for yourself."
+giver_npc = "ilse"
+giver_name = "Sister Ilse"
+turn_in_npc = "ilse"
+turn_in_text = "Return to Sister in camp"
+prerequisite = ""
+min_level = 13
+objectives = Array[ExtResource("2_o")]([SubResource("o0"), SubResource("o1")])
+reward_xp = 700
+reward_gold = 190
+reward_items = Array[ExtResource("3_item")]([ExtResource("r0")])
+reward_counts = PackedInt32Array(2)
+reward_rarity = 0

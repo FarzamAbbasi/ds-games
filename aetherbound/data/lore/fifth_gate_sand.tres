@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "fifth_gate_sand"
+title = "The Buried Seal"
+location = "The Sunspire Dune"
+floor_number = 5
+text = "Sand drifts over the Fifth Gate's seal as fast as it can be cleared. Carved in the arch: THE WARDEN OF SUN SLEEPS UNTIL THE CARAVAN COMES HOME.
+
+There are no caravans on this floor. There never have been."

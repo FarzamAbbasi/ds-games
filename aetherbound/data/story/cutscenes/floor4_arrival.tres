@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "floor4_arrival"
+lines = "fade out 0.01
+shot 90,70,120 -> 30,40,70 8.0 look 0,20,-60 -> 0,22,0
+fade in 1.5
+title FLOOR 4 | Mirrorfall Lakes
+say The Waystone lets go, and you are standing on a shore.
+say Lakes as still as glass spread out on every side. To the north, water pours up a ridge instead of down it.
+waitshot
+shot 30,40,70 -> @player+3,3,6 4.0 look 0,22,0 -> @player+0,1.4,0
+say Ilse: Welcome to Stillwater, climber. Don't look into the lakes for long. They look back.
+waitshot
+"

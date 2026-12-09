@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 5
+display_name = "The Sunken Dunes"
+subtitle = "A buried city under a sea of sand"
+scene_path = "res://scenes/world/floors/floor_005/floor_005.tscn"
+recommended_level = 16
+music_town = "dunes"
+music_wild = "dunes"
+ambience = "dunes"
+footsteps = "grass"
+outdoors = true
+weather_weights = {"clear": 6, "cloudy": 2, "mist": 1}
+loading_tips = PackedStringArray("Sandscour Thralls hit fast and often. Keep your stamina for dodging.", "Dune Sentinels block often. Heavy blows and parries open them up.", "Zara trades in Sun Glass. Bring her plenty; she has expensive tastes.", "Rest at a Waystone to travel between the floors you have opened.", "The Sunspire Dune is the highest point on the floor. The Fifth Gate waits on top.")

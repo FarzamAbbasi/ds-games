@@ -11,6 +11,9 @@ const CRYPT := "res://scenes/world/dungeon/crypt.tscn"
 const HALL := "res://scenes/world/dungeon/keep_hall.tscn"
 const START := {"helmet": true, "cape": true, "shield": "round", "weapon": "1h_sword"}
 
+## Scenes of Floor 1 (later floors add their own story events and lore).
+const FLOOR_1_SCENES := ["floor_001", "crypt", "keep_hall"]
+
 var _failures := 0
 var _shots := ""
 var _floor: FloorBase
@@ -122,7 +125,8 @@ func npc(id: String) -> Npc:
 
 func _data_tests() -> void:
 	print("== Story data")
-	check(StoryDirector.events.size() == 6, "six story events load (%d)" % StoryDirector.events.size())
+	var f1_events := StoryDirector.events.filter(func(e: StoryEvent) -> bool: return e.scene_key in FLOOR_1_SCENES)
+	check(f1_events.size() == 5, "Floor 1 has its five story events (%d of %d in all)" % [f1_events.size(), StoryDirector.events.size()])
 	var clean := true
 	for e in StoryDirector.events:
 		clean = clean and e.cutscene != null and e.cutscene.errors().is_empty()
@@ -130,7 +134,8 @@ func _data_tests() -> void:
 			print("        %s: %s" % [e.id, e.cutscene.errors()])
 	check(clean, "every event has a valid cutscene")
 	check(StoryDirector.events[0].id == "intro", "events are ordered by priority (intro first)")
-	check(StoryDirector.lore.size() == 9, "nine lore entries load (%d)" % StoryDirector.lore.size())
+	var f1_lore := StoryDirector.all_lore().filter(func(e: LoreEntry) -> bool: return e.floor_number == 1)
+	check(f1_lore.size() == 6, "Floor 1 has its six lore entries (%d of %d in all)" % [f1_lore.size(), StoryDirector.lore.size()])
 	var titles_ok := true
 	for e in StoryDirector.all_lore():
 		titles_ok = titles_ok and e.title.length() < 30 and not ":" in e.title and e.paragraphs().size() >= 2
@@ -353,6 +358,6 @@ func _event_tests() -> void:
 	await frames(3)
 	var all_done := true
 	for e in StoryDirector.events:
-		if e.scene_key != "floor_002":
+		if e.scene_key in FLOOR_1_SCENES:
 			all_done = all_done and GameState.has_flag(e.done_flag())
 	check(all_done, "every Floor 1 story event has played once")

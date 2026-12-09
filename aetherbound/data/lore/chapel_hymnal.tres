@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "chapel_hymnal"
+title = "The Drowned Hymnal"
+location = "The Drowned Chapel"
+floor_number = 4
+text = "A hymnal lies open on the altar, perfectly dry. Every hymn in it is the same three lines:
+
+CLIMB, AND BE COUNTED. FALL, AND BE KEPT. REACH THE TOP, AND BE ASKED."

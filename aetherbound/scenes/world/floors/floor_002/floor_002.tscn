@@ -1,4 +1,4 @@
-[gd_scene load_steps=54 format=3]
+[gd_scene load_steps=55 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
 [ext_resource type="Resource" path="res://data/floors/floor_002.tres" id="2_floor"]
@@ -46,6 +46,7 @@
 [ext_resource type="Resource" path="res://data/lore/ironvein_camp.tres" id="82_lore_camp"]
 [ext_resource type="Resource" path="res://data/lore/rustfall.tres" id="83_lore_rustfall"]
 [ext_resource type="Resource" path="res://data/lore/second_gate_seal.tres" id="84_lore_seal"]
+[ext_resource type="Resource" path="res://data/floors/cinder_forge.tres" id="85_forge_info"]
 
 [sub_resource type="FastNoiseLite" id="s1"]
 frequency = 0.012
@@ -261,11 +262,13 @@ script = ExtResource("80_door")
 prompt = "Enter"
 label = "The Second Gate"
 interact_id = "second_gate_door"
-target_scene = ""
+target_scene = "res://scenes/world/dungeon/cinder_forge.tscn"
+target_info = ExtResource("85_forge_info")
+target_arrival = "forge_entrance"
 arrival_id = "second_gate"
 style = "doorway"
 required_flag = "second_gate_unsealed"
-locked_text = "The seal is cold as deep winter. Whatever sleeps beyond it has not been woken yet."
+locked_text = "The seal is cold as deep winter. Something hot enough might wake it. Hadda would know."
 terrain = NodePath("../../Terrain")
 
 [node name="RustfallQuarry" type="Node3D" parent="."]

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "sandveil_mantle"
+display_name = "Sandveil Mantle"
+description = "Layered gauze the colour of the dunes. It keeps out the sun, the sand and the worst of the wind."
+kind = 0
+slot = 4
+icon = "cape"
+icon_colour = Color(0.95, 0.8, 0.55, 1)
+weight = 1.4
+value = 380
+required_level = 17
+max_stack = 1
+defense = 9.0
+endurance = 4
+agility = 2
+max_stamina = 30.0

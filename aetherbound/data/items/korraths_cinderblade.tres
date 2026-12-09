@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "korraths_cinderblade"
+display_name = "Korrath's Cinderblade"
+description = "The Iron Warden's sword, still warm at the core. Embers drift off the edge when it swings."
+kind = 0
+slot = 1
+icon = "greatsword"
+icon_colour = Color(1.0, 0.55, 0.25, 1)
+weight = 8.0
+value = 520
+required_level = 9
+max_stack = 1
+weapon_kind = "2h_sword"
+damage = 38.0
+strength = 3

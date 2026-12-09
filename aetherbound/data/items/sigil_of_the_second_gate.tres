@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "sigil_of_the_second_gate"
+display_name = "Sigil of the Second Gate"
+description = "A sigil of black iron with a red-hot line through it. The second gate opened for you; the third is listening."
+kind = 0
+slot = 5
+icon = "charm"
+icon_colour = Color(1.0, 0.45, 0.3, 1)
+weight = 0.3
+value = 500
+required_level = 9
+max_stack = 1
+strength = 2
+vitality = 2
+endurance = 2
+max_health = 25.0

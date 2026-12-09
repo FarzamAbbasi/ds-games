@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Milestone 8: Floor 2 (Ironvein Highlands) content: scene, enemies, items, loot, merchant,
-quests, dialogue, lore, story event and FloorData."""
+"""Floor 2 (Ironvein Highlands) content: scene, enemies, items, loot, merchant, quests, dialogue,
+lore, story events and FloorData (Milestone 8), plus the Second Gate's key quest, the Cinder Forge
+and its boss, Korrath, Warden of the Second Gate (Milestone 10)."""
 import os, math
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -134,6 +135,66 @@ max_stack = 50
 can_roll_rarity = false
 """)
 
+item("cinder_core", """
+display_name = "Cinder Core"
+description = "A coal from the old forge, still glowing inside an Ironbound Sentinel's ribs. It never cools."
+kind = 2
+slot = 0
+icon = "dust"
+icon_colour = Color(1.0, 0.5, 0.2, 1)
+weight = 0.4
+value = 15
+required_level = 1
+max_stack = 20
+can_roll_rarity = false
+""")
+item("korraths_cinderblade", """
+display_name = "Korrath's Cinderblade"
+description = "The Iron Warden's sword, still warm at the core. Embers drift off the edge when it swings."
+kind = 0
+slot = 1
+icon = "greatsword"
+icon_colour = Color(1.0, 0.55, 0.25, 1)
+weight = 8.0
+value = 520
+required_level = 9
+max_stack = 1
+weapon_kind = "2h_sword"
+damage = 38.0
+strength = 3
+""")
+item("ironwarden_aegis", """
+display_name = "Ironwarden Aegis"
+description = "A riveted plate from Korrath's own shoulder, fitted with a grip. It rings like a bell when struck."
+kind = 0
+slot = 2
+icon = "shield"
+icon_colour = Color(0.85, 0.55, 0.4, 1)
+weight = 6.5
+value = 420
+required_level = 9
+max_stack = 1
+model_key = "spike"
+defense = 12.0
+vitality = 2
+""")
+item("sigil_of_the_second_gate", """
+display_name = "Sigil of the Second Gate"
+description = "A sigil of black iron with a red-hot line through it. The second gate opened for you; the third is listening."
+kind = 0
+slot = 5
+icon = "charm"
+icon_colour = Color(1.0, 0.45, 0.3, 1)
+weight = 0.3
+value = 500
+required_level = 9
+max_stack = 1
+strength = 2
+vitality = 2
+endurance = 2
+max_health = 25.0
+""")
+
 # --- Loot ------------------------------------------------------------------------------------
 
 def loot(id_, entries, rolls, chance, gmin, gmax, smin=1, smax=2):
@@ -161,8 +222,37 @@ gold_max = {gmax}
 
 loot("rustbone_thrall", [("healing_draught", 12), ("iron_ore", 22), ("bone_shard", 14), ("greater_healing_draught", 4),
                          ("highland_mantle", 2), ("ironheart_charm", 1)], 1, 0.75, 10, 22)
-loot("ironbound_sentinel", [("greater_healing_draught", 10), ("iron_ore", 18), ("ironvein_longsword", 4),
+loot("ironbound_sentinel", [("greater_healing_draught", 10), ("iron_ore", 18), ("cinder_core", 18), ("ironvein_longsword", 4),
                             ("highland_mantle", 4), ("ironheart_charm", 3), ("tower_pavise", 3), ("warden_breaker", 2)], 2, 0.8, 22, 45)
+
+def boss_loot(id_, entries, gmin, gmax, rarity):
+    ext = "\n".join(f'[ext_resource type="Resource" path="res://data/items/{it}.tres" id="i{k}"]' for k, (it, _) in enumerate(entries))
+    items = ", ".join(f'ExtResource("i{k}")' for k in range(len(entries)))
+    weights = ", ".join(f"{wt:.1f}" for _, wt in entries)
+    w(f"data/loot/{id_}.tres", f"""
+[gd_resource type="Resource" script_class="LootTable" load_steps={len(entries) + 3} format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/loot_table.gd" id="1_loot"]
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="2_item"]
+{ext}
+
+[resource]
+script = ExtResource("1_loot")
+items = Array[ExtResource("2_item")]([{items}])
+weights = PackedFloat32Array({weights})
+stack_min = 1
+stack_max = 1
+rolls = 2
+drop_chance = 1.0
+gold_min = {gmin}
+gold_max = {gmax}
+minimum_rarity = {rarity}
+""")
+
+boss_loot("iron_warden", [("korraths_cinderblade", 5), ("ironwarden_aegis", 5), ("ironvein_longsword", 2), ("highland_mantle", 2),
+                          ("ironheart_charm", 2), ("warden_breaker", 2), ("bonewarden_helm", 2)], 400, 520, 3)
+boss_loot("forge_hoard", [("korraths_cinderblade", 3), ("ironwarden_aegis", 3), ("ironvein_longsword", 3), ("highland_mantle", 3),
+                          ("ironheart_charm", 3), ("greater_healing_draught", 4)], 200, 280, 2)
 
 # --- Enemies ---------------------------------------------------------------------------------
 
@@ -305,6 +395,17 @@ quest("second_gate", "The Second Gate",
       [(2, "The Cinder Ridge", 1, "Climb to the Cinder Ridge"), (4, "second_gate_door", 1, "Examine the Second Gate")],
       450, 160, [("ironheart_charm", 1)], 1)
 
+quest("the_cold_seal", "The Cold Seal",
+      "The Second Gate's seal is cold as deep winter. Hadda says cold is just heat waiting for something to burn: bring her three Cinder Cores from the ribs of the Ironbound Sentinels and she will forge the heat to wake it.",
+      "hadda", "Hadda Flint", "hadda", "Bring the cores to Hadda at the forge", "second_gate", 8,
+      [(1, "cinder_core", 3, "Take Cinder Cores from Ironbound Sentinels")],
+      550, 180, [("greater_healing_draught", 2)], 0)
+quest("the_iron_warden", "The Iron Warden",
+      "The Second Gate is open. Beyond it lies the Cinder Forge, and whatever guards the climb to Floor 3. Go through and put it down.",
+      "hadda", "Hadda Flint", "pell", "Report to Pell at the Ironvein Waystone", "the_cold_seal", 8,
+      [(2, "The Cinder Forge", 1, "Pass through the Second Gate"), (0, "iron_warden", 1, "Defeat Korrath, Warden of the Second Gate")],
+      1100, 420, [("sigil_of_the_second_gate", 1)], 3)
+
 # --- Dialogue --------------------------------------------------------------------------------
 
 w("data/dialogue/pell.tres", '''
@@ -316,12 +417,15 @@ w("data/dialogue/pell.tres", '''
 script = ExtResource("1_d")
 id = "pell"
 lines = "== start
+[quest_ready:the_iron_warden] -> warden_turn_in
 [quest_ready:second_gate] -> gate_turn_in
 [quest_active:second_gate] -> gate_waiting
 [quest_available:second_gate] -> gate_offer
 [quest_ready:highland_welcome] -> welcome_turn_in
 [quest_active:highland_welcome] -> welcome_waiting
 [quest_available:highland_welcome] -> welcome_offer
+[quest_done:the_iron_warden] -> after_warden
+[quest_active:the_iron_warden] -> warden_waiting
 [quest_done:second_gate] -> after_gate
 Pell: Lanterns lit, boots dry. That's a good day up here.
 -> menu
@@ -348,8 +452,19 @@ Pell: North, up the pass, to the Cinder Ridge. Look at the seal and come back in
 Pell: Cold, you say? Like it was waiting for something that hasn't happened yet?
 {complete_quest:second_gate}
 Pell: Then we keep mapping, and we keep climbing when it opens. Wear that charm. Hadda made three and she likes you.
+Pell: And talk to Hadda. If anyone up here knows how to warm a thing, it's her.
 == after_gate
-Pell: The Second Gate's still cold. When it wakes, the Lanternbearers will know first, and you'll be second.
+Pell: The Second Gate's still cold. Hadda has ideas about that. She always has ideas.
+-> menu
+== warden_waiting
+Pell: The gate's open. Whatever's in that forge, the Lanternbearers want it mapped and you want it dead. Same direction.
+-> menu
+== warden_turn_in
+Pell: You're back, and the whole camp felt it when the Warden fell. Floor Three lit up above the ridge like a lantern.
+{complete_quest:the_iron_warden}
+Pell: Take the sigil. It's the Lanternbearers' way of saying we'll follow you up. Carefully. A few steps behind.
+== after_warden
+Pell: Floor Three's waiting above the ridge. The Waystone will take you when you're ready.
 -> menu
 == menu
 * What is this place? -> place
@@ -370,6 +485,11 @@ w("data/dialogue/hadda.tres", '''
 script = ExtResource("1_d")
 id = "hadda"
 lines = "== start
+[quest_ready:the_cold_seal] -> seal_turn_in
+[quest_active:the_cold_seal] -> seal_waiting
+[quest_available:the_cold_seal] -> seal_offer
+[quest_available:the_iron_warden] -> warden_offer
+[quest_active:the_iron_warden] -> warden_waiting
 [quest_ready:rustfall_quarry] -> quarry_turn_in
 [quest_active:rustfall_quarry] -> quarry_waiting
 [quest_available:rustfall_quarry] -> quarry_offer
@@ -392,6 +512,27 @@ Hadda: Six Thralls, two Sentinels, four lumps of ore. The quarry's east along th
 Hadda: Ore! Real ore. Give it here.
 {complete_quest:rustfall_quarry}
 Hadda: That longsword's from the first good pour in a month. Pell was asking for you, too.
+== seal_offer
+Hadda: Pell says the seal on that gate is cold as winter. Cold's just heat that hasn't been given anything to burn.
+Hadda: The Ironbound Sentinels carry cinder cores in their ribs, coals from the old forge that never go out. Bring me three and I'll pour something hot enough to wake it.
+* I'll bring the cores. -> end {start_quest:the_cold_seal}
+* Not yet. -> end
+== seal_waiting
+Hadda: Three cinder cores. The Ironbound carry them. Break them open and mind your fingers.
+-> menu
+== seal_turn_in
+Hadda: Three of them, still glowing. Stand back from the anvil.
+{complete_quest:the_cold_seal}
+{set_flag:second_gate_unsealed}
+Hadda: There. Feel that? Up on the ridge, the seal just went warm.
+-> warden_offer
+== warden_offer
+Hadda: Whatever sleeps past that gate has been waiting for the climb to remember it. Go through and put it down before it remembers us.
+* I'll go through. -> end {start_quest:the_iron_warden}
+* Give me a moment. -> end
+== warden_waiting
+Hadda: The Second Gate's open. Through it, into the forge. Don't come back on a stretcher; I'm out of stretchers.
+-> menu
 == menu
 * Show me your wares. -> end {shop}
 * Farewell. -> end
@@ -548,6 +689,7 @@ ext = [
     ('Resource', 'res://data/lore/ironvein_camp.tres', '82_lore_camp'),
     ('Resource', 'res://data/lore/rustfall.tres', '83_lore_rustfall'),
     ('Resource', 'res://data/lore/second_gate_seal.tres', '84_lore_seal'),
+    ('Resource', 'res://data/floors/cinder_forge.tres', '85_forge_info'),
 ]
 zones = [  # name, x, z, radius, safe, priority, description
     ("TheIronveinHighlands", "Ironvein Highlands", 0, 0, 240, False, 0, "Cold hills of iron and stone"),
@@ -715,11 +857,13 @@ script = ExtResource("80_door")
 prompt = "Enter"
 label = "The Second Gate"
 interact_id = "second_gate_door"
-target_scene = ""
+target_scene = "res://scenes/world/dungeon/cinder_forge.tscn"
+target_info = ExtResource("85_forge_info")
+target_arrival = "forge_entrance"
 arrival_id = "second_gate"
 style = "doorway"
 required_flag = "second_gate_unsealed"
-locked_text = "The seal is cold as deep winter. Whatever sleeps beyond it has not been woken yet."
+locked_text = "The seal is cold as deep winter. Something hot enough might wake it. Hadda would know."
 terrain = NodePath("../../Terrain")''', extra_attr=' node_paths=PackedStringArray("terrain")')
 
 # Quarry ruins
@@ -840,3 +984,304 @@ for typ, path, id_ in ext:
     head.append(f'[ext_resource type="{typ}" path="{path}" id="{id_}"]')
 text = "\n".join(head) + "\n\n" + "\n".join(sub) + "\n" + "\n".join(lines)
 w("scenes/world/floors/floor_002/floor_002.tscn", text)
+
+
+# =============================================================================================
+# Milestone 10: the Cinder Forge, beyond the Second Gate, and its guardian Korrath.
+# =============================================================================================
+
+w("scenes/characters/enemies/skeleton/iron_warden_model.tscn", """
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/characters/enemies/skeleton/skeleton_model.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_skeletons/Skeleton_Warrior.glb" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_skeletons/Skeleton_Axe.gltf" id="3_axe"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_skeletons/Skeleton_Shield_Small_A.gltf" id="4_shield"]
+
+[node name="IronWardenModel" type="Node3D"]
+script = ExtResource("1_script")
+weapon_scene = ExtResource("3_axe")
+offhand_scene = ExtResource("4_shield")
+target_height = 3.4
+tint = Color(0.9, 0.6, 0.48, 1)
+
+[node name="Skeleton_Warrior" parent="." instance=ExtResource("2_model")]
+""")
+
+w("data/bosses/iron_warden.tres", """
+[gd_resource type="Resource" script_class="BossData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/boss_data.gd" id="1_boss"]
+[ext_resource type="Script" path="res://scripts/data/boss_phase.gd" id="2_phase"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="3_attack"]
+[ext_resource type="PackedScene" path="res://scenes/characters/enemies/skeleton/iron_warden_model.tscn" id="4_model"]
+[ext_resource type="Resource" path="res://data/attacks/warden_cleave.tres" id="5_cleave"]
+[ext_resource type="Resource" path="res://data/attacks/warden_sweep.tres" id="6_sweep"]
+[ext_resource type="Resource" path="res://data/attacks/warden_spin.tres" id="7_spin"]
+[ext_resource type="Resource" path="res://data/loot/iron_warden.tres" id="8_loot"]
+[ext_resource type="Resource" path="res://data/enemies/rustbone_thrall.tres" id="9_minion"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2_phase")
+phase_name = "The Forge Wakes"
+health_threshold = 1.0
+speed_multiplier = 1.05
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep")])
+special_cooldown = 8.5
+slam = true
+slam_radius = 5.0
+slam_telegraph = 1.25
+slam_damage = 1.5
+nova_count = 2
+nova_radius = 2.4
+nova_telegraph = 1.2
+nova_interval = 0.6
+nova_damage = 1.0
+aura_colour = Color(1, 0.55, 0.25, 1)
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2_phase")
+phase_name = "Rivets Glowing"
+health_threshold = 0.6
+speed_multiplier = 1.15
+damage_multiplier = 1.12
+cooldown_multiplier = 0.82
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep"), ExtResource("7_spin")])
+special_cooldown = 7.0
+slam = true
+slam_radius = 5.6
+slam_telegraph = 1.15
+slam_damage = 1.6
+nova_count = 4
+nova_radius = 2.6
+nova_telegraph = 1.1
+nova_interval = 0.5
+nova_damage = 1.15
+summon_count = 2
+summon_data = ExtResource("9_minion")
+aura_colour = Color(1, 0.35, 0.15, 1)
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2_phase")
+phase_name = "White Heat"
+health_threshold = 0.3
+speed_multiplier = 1.3
+damage_multiplier = 1.28
+cooldown_multiplier = 0.68
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep"), ExtResource("7_spin")])
+special_cooldown = 5.5
+slam = true
+slam_radius = 6.2
+slam_telegraph = 1.0
+slam_damage = 1.75
+nova_count = 6
+nova_radius = 2.8
+nova_telegraph = 0.95
+nova_interval = 0.42
+nova_damage = 1.25
+summon_count = 3
+summon_data = ExtResource("9_minion")
+aura_colour = Color(1, 0.92, 0.7, 1)
+
+[resource]
+script = ExtResource("1_boss")
+title = "Warden of the Second Gate"
+phases = Array[ExtResource("2_phase")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
+enrage_time = 270.0
+enrage_damage = 1.5
+enrage_speed = 1.3
+arena_radius = 24.0
+defeat_flag = "boss:iron_warden"
+unlocks_floor = 3
+id = "iron_warden"
+display_name = "Korrath"
+level = 10
+model_scene = ExtResource("4_model")
+max_health = 1800.0
+base_damage = 33.0
+poise = 320.0
+stagger_time = 1.5
+block_chance = 0.0
+xp_reward = 1500
+loot_table = ExtResource("8_loot")
+body_radius = 0.8
+body_height = 3.4
+walk_speed = 1.7
+run_speed = 4.6
+turn_speed = 5.0
+detection_radius = 15.0
+lose_radius = 60.0
+leash_radius = 60.0
+patrol_radius = 0.0
+attacks = Array[ExtResource("3_attack")]([ExtResource("5_cleave"), ExtResource("6_sweep")])
+attack_range = 3.5
+attack_cooldown = 1.5
+""")
+
+w("data/floors/cinder_forge.tres", """
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 2
+display_name = "The Cinder Forge"
+subtitle = "Beyond the Second Gate"
+scene_path = "res://scenes/world/dungeon/cinder_forge.tscn"
+recommended_level = 9
+music_town = "dungeon"
+music_wild = "dungeon"
+ambience = "dungeon"
+footsteps = "stone"
+loading_tips = PackedStringArray("Korrath's shield turns your blows aside only from the front. Circle him.", "The forge floor erupts in rings of fire. Watch for the red circles and roll out.", "In his last phase Korrath calls Rustbone Thralls from the slag. Clear them fast or keep moving.", "Stepping back onto the threshold makes him reset. Use it to catch your breath, at the cost of the fight.")
+""")
+
+lore("forge_tally", "The Forge Tally", "The Cinder Forge",
+     "Iron tally marks cover the wall by the anvils, thousands of them, cut in neat blocks of five.\\n\\nAt the bottom, newer and shakier: EVERY CLIMBER WHO TURNED BACK. HE COUNTS THEM. HE IS PROUD OF THE NUMBER.")
+
+def story(id_, scene_key, requires, blocks, priority, delay, lines):
+    w(f"data/story/cutscenes/{id_}.tres", f'''
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "{id_}"
+lines = "{lines.strip()}
+"
+''')
+    req = ", ".join(f'"{f}"' for f in requires)
+    blk = ", ".join(f'"{f}"' for f in blocks)
+    w(f"data/story/events/{id_}.tres", f'''
+[gd_resource type="Resource" script_class="StoryEvent" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_event.gd" id="1_e"]
+[ext_resource type="Resource" path="res://data/story/cutscenes/{id_}.tres" id="2_c"]
+
+[resource]
+script = ExtResource("1_e")
+id = "{id_}"
+scene_key = "{scene_key}"
+requires_flags = PackedStringArray({req})
+blocks_flags = PackedStringArray({blk})
+priority = {priority}
+delay = {delay}
+cutscene = ExtResource("2_c")
+''')
+
+story("second_gate_wakes", "floor_002", ["second_gate_unsealed"], [], 20, 0.4, """
+shot 4,32,10 -> 8,58,-112 6.0 look 0,40,-90 -> 0,50,-148
+say Up on the Cinder Ridge, frost runs off the Second Gate like water.
+say The cold seal glows red, then gold, and goes out.
+waitshot
+say Hadda: Told you. Cold's just heat that's waiting.
+""")
+story("korrath_wakes", "cinder_forge", [], ["boss:iron_warden"], 30, 0.6, """
+cut @player+0,2.4,-2 look @player+0,1.5,8
+shot @player+0,2.4,-2 -> @boss+5,4,-11 5.5 look @player+0,1.5,8 -> @boss+0,2.9,0
+say The forge has not gone cold in a hundred years. Something has been keeping it lit.
+waitshot
+title KORRATH | Warden of the Second Gate
+shot @boss+5,4,-11 -> @boss+2,3.2,-7 3.5 look @boss+0,2.9,0
+say Iron plates are riveted straight into his bones, and the rivets are still glowing.
+waitshot
+""")
+story("second_gate_open", "floor_002", ["boss:iron_warden"], [], 40, 0.8, """
+shot @player+0,3,4 -> @player+0,24,26 7.0 look @player+0,1.5,0 -> 0,300,-420
+say Down in Ironvein Camp, Hadda's forge roars up on its own.
+say Overhead, the underside of the third floor catches the light for the first time.
+waitshot
+title FLOOR 3 UNLOCKED | The climb goes on
+wait 2.5
+say Pell: Back to the Waystone, climber. Everyone heard that one.
+""")
+
+w("scenes/world/dungeon/cinder_forge.tscn", """
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/common/floor_base.gd" id="1_floor_base"]
+[ext_resource type="Resource" path="res://data/floors/cinder_forge.tres" id="2_forge"]
+[ext_resource type="Script" path="res://scenes/world/dungeon/dungeon_builder.gd" id="3_builder"]
+[ext_resource type="Resource" path="res://data/bosses/iron_warden.tres" id="4_boss"]
+[ext_resource type="Resource" path="res://data/loot/forge_hoard.tres" id="5_hoard"]
+[ext_resource type="Resource" path="res://data/floors/floor_002.tres" id="6_floor2"]
+[ext_resource type="Resource" path="res://data/enemies/rustbone_thrall.tres" id="7_thrall"]
+[ext_resource type="Resource" path="res://data/enemies/ironbound_sentinel.tres" id="8_sentinel"]
+[ext_resource type="Resource" path="res://data/lore/forge_tally.tres" id="20_lore"]
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="21_lore_script"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.06, 0.025, 0.02, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.42, 0.34, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.3
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.08
+fog_enabled = true
+fog_light_color = Color(0.22, 0.09, 0.05, 1)
+fog_density = 0.02
+
+[node name="CinderForge" type="Node3D"]
+script = ExtResource("1_floor_base")
+floor_data = ExtResource("2_forge")
+kill_height = -20.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="ForgeGlow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 5, 52)
+light_color = Color(1, 0.5, 0.22, 1)
+light_energy = 2.2
+omni_range = 26.0
+
+[node name="Dungeon" type="Node3D" parent="."]
+script = ExtResource("3_builder")
+layout = "###############
+#######S#######
+######...######
+######e.e######
+#######.#######
+#####K...K#####
+#####.w.w.#####
+#######.#######
+#######Z#######
+#######.#######
+###.........###
+##.P.......P.##
+##...........##
+##.....X.....##
+##...........##
+##.P.......P.##
+###L...g....###
+###############"
+dungeon_id = "cinder_forge"
+thrall_data = ExtResource("7_thrall")
+sentinel_data = ExtResource("8_sentinel")
+boss_data = ExtResource("4_boss")
+boss_flag = "boss:iron_warden"
+gold_chest_loot = ExtResource("5_hoard")
+exit_scene = "res://scenes/world/floors/floor_002/floor_002.tscn"
+exit_info = ExtResource("6_floor2")
+exit_arrival = "second_gate"
+entrance_arrival = "forge_entrance"
+zone_name = "The Cinder Forge"
+zone_description = "Korrath's forge, never cold"
+torch_every = 2
+gold_chest_flag = "boss:iron_warden"
+entrance_style = "doorway"
+entrance_prompt = "Leave"
+entrance_label = "the Second Gate"
+safe_name = "Gate Threshold"
+safe_description = "The heat stops at the gate, and so does Korrath."
+lore_entries = Array[ExtResource("21_lore_script")]([ExtResource("20_lore")])
+""")

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "throne_roots"
+title = "The Root Ledger"
+location = "The Briar Throne"
+floor_number = 3
+text = "Names are carved into the roots around the throne, hundreds of them, each one grown over with bark.
+
+The newest are still legible. Some of them are names from the Lantern Tree."

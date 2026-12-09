@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "third_gate_open"
+lines = "shot @player+0,3,4 -> @player+0,24,26 7.0 look @player+0,1.5,0 -> 0,300,-420
+say Back in Briarhold, every lantern on the old oak flares at once.
+say Overhead, the underside of the fourth floor shines like still water.
+waitshot
+title FLOOR 4 UNLOCKED | The climb goes on
+wait 2.5
+say Wren: Back to the Waystone, climber. The forest is quiet. I don't trust it, but it's quiet.
+"

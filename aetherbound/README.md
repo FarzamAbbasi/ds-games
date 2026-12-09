@@ -4,7 +4,7 @@ A 3D fantasy MMORPG-inspired survival adventure, built with **Godot 4.7** and GD
 players are trapped inside a virtual world of one hundred floating floors, and the only way out is up.
 
 **Status:** Milestones 1 (Foundation), 2 (Combat), 3 (RPG systems), 4 (World), 5 (Boss),
-6 (Story), 7 (Save + death), 8 (Polish, audio and expansion) and 9 (Multiplayer) are complete.
+6 (Story), 7 (Save + death), 8 (Polish, audio and expansion), 9 (Multiplayer), 10 (the Second Gate) and 11 (Floors 3–5) are complete.
 That covers the title screen, character creation, the Floor 1 world, third-person movement and
 camera, melee combat (combos, heavies, block/parry, dodge, stamina, lock-on), two skeleton enemy
 types with AI, XP and levels, attributes, a 40-slot pack with weight, equipment shown on the
@@ -20,7 +20,10 @@ screen, a death screen with choices, and a one-life hardcore mode. Milestone 8 a
 settings, particle effects, a day and night cycle, weather, controller-aware button prompts,
 Floor 2 (the Ironvein Highlands: new enemies, NPCs, a smith, three quests) and travel between
 floors by Waystone. Milestone 9 added multiplayer: host or join a game, see other climbers in
-your world, chat, and form parties that share quest kill credit. There is also a character menu, HUD, pause menu, settings and automated tests.
+your world, chat, and form parties that share quest kill credit. Milestone 10 opened the Second Gate: Hadda's
+quest to wake its seal, the Cinder Forge, and Korrath, Warden of the Second Gate, who unlocks Floor 3. Milestone 11 added Floors 3, 4 and 5 (Thornwild,
+Mirrorfall Lakes and the Sunken Dunes), each with its own camp, guide, merchant, enemies, four quests,
+lore, a sealed gate and a boss. Content currently ends when you clear Floor 5. There is also a character menu, HUD, pause menu, settings and automated tests.
 See [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Run
@@ -73,6 +76,8 @@ godot --path . res://tests/boss_test.tscn    # Warden's Keep and the Varkhal fig
 godot --path . res://tests/story_test.tscn   # story events, cutscenes, conversation camera, lore
 godot --path . res://tests/save_test.tscn    # save slots, autosave, loading, death screen, hardcore
 godot --path . res://tests/expansion_test.tscn  # audio, effects, day/night, weather, prompts, Floor 2, travel
+godot --path . res://tests/forge_test.tscn   # the Second Gate, the Cinder Forge, Korrath
+godot --path . res://tests/floors_test.tscn  # Floors 3–5: quests, gates, bosses, travel
 godot --path . res://tests/net_test.tscn     # multiplayer: hosting, joining, remote climbers, chat, parties
 # add --headless before --path to run without a window
 # tests save to user://test_saves/, never to your real saves
@@ -89,11 +94,13 @@ godot --path . res://tests/net_test.tscn     # multiplayer: hosting, joining, re
   Lousberg, CC0. They are downloaded from the KayKit GitHub repositories; each asset folder
   includes the licence.
 - **Title font:** Cinzel, SIL Open Font License 1.1.
-- **Audio:** all 48 sound effects, music and ambience loops are original. They are synthesised
+- **Audio:** all 54 sound effects, music and ambience loops are original. They are synthesised
   from code by `tools/make_audio.py` (numpy, SciPy, ffmpeg), and no samples or recordings are
   used. Re-run the script to regenerate them.
 - **Everything else** is original and generated in code: terrain, grass, water, clouds, weather,
   particles, waystones, islands, gates, levers, stair arches and the UI. All dialogue, quests and
   lore are original writing.
+- **Floors 2–5** are written by `tools/make_floor2.py` and `tools/make_floors_3_5.py` (with the
+  shared generator `tools/floorgen.py`). Re-run them to regenerate the floors' data and scenes.
 
 Aetherbound is an original work. Its world, characters and story are not based on any existing franchise.

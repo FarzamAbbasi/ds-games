@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Cutscene" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/cutscene.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = "fourth_gate_wakes"
+lines = "shot 4,32,10 -> 8,58,-112 6.0 look 0,40,-90 -> 0,50,-148
+say On the Weeping Ridge, the water running up the Fourth Gate's seal stops, hangs in the air, and falls.
+say Somewhere below the lake, a bell rings once.
+waitshot
+say Ilse: The chapel answered. The gate is open.
+"

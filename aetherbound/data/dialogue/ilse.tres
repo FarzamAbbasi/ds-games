@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "ilse"
+lines = "== start
+[quest_ready:mirrorfall_warden] -> warden_turn_in
+[quest_active:mirrorfall_warden] -> warden_waiting
+[quest_available:mirrorfall_warden] -> warden_offer
+[quest_ready:mirrorfall_survey] -> survey_turn_in
+[quest_active:mirrorfall_survey] -> survey_waiting
+[quest_available:mirrorfall_survey] -> survey_offer
+[quest_ready:mirrorfall_welcome] -> welcome_turn_in
+[quest_active:mirrorfall_welcome] -> welcome_waiting
+[quest_available:mirrorfall_welcome] -> welcome_offer
+[quest_done:mirrorfall_warden] -> after_warden
+Ilse: The lakes are calm today. That is not always a comfort.
+-> menu
+== welcome_offer
+Ilse: A climber from the Thornwild. Wren sent word you were coming. I am Sister Ilse, and I keep the chapel at Stillwater.
+Ilse: This is Mirrorfall, $name. Still lakes, a ferry town and a ridge where the water runs uphill.
+Ilse: Meet Tamsin, the ferrywoman, by the market. Then look at the Glass Shallows, east of here. Only look.
+* I'll do both. -> end {start_quest:mirrorfall_welcome}
+* Later. -> end
+== welcome_waiting
+Ilse: Tamsin is by the market, the Shallows are east. Come back when you have seen both.
+== welcome_turn_in
+Ilse: So you have seen the Shallows. The reflections there don't keep time with us any more.
+{complete_quest:mirrorfall_welcome}
+Ilse: Take these draughts. Tamsin will want your help, and she always pays her debts.
+== survey_offer
+Ilse: The Shallows are quieter. Now I need eyes on the rest of the floor.
+Ilse: West lies Mirrorfall Mere, the great lake. Find it. Then climb the Ferry Stair north to the Weeping Ridge and look at the Fourth Gate's seal.
+* I'll go. -> end {start_quest:mirrorfall_survey}
+* Not yet. -> end
+== survey_waiting
+Ilse: The Mere to the west, then the Ferry Stair north to the gate. Look at the seal and come back to me.
+== survey_turn_in
+Ilse: Water running up the seal. Of course. It wants the chapel rung.
+{complete_quest:mirrorfall_survey}
+{set_flag:fourth_gate_unsealed}
+Ilse: The chapel bell's twin hangs in my chapel here. Stand back. I am going to ring it.
+-> warden_offer
+== warden_offer
+Ilse: Whatever keeps the Drowned Chapel has kept it a long time. Go through, and set it free.
+* I'll go through. -> end {start_quest:mirrorfall_warden}
+* Give me a moment. -> end
+== warden_waiting
+Ilse: The Fourth Gate is open. Through it, down to the chapel. I will pray, quietly, in case it helps.
+-> menu
+== warden_turn_in
+Ilse: You came back. The lakes moved, all at once, when she fell. Like something breathing out.
+{complete_quest:mirrorfall_warden}
+Ilse: Take the sigil. Floor Five is waiting above the ridge, and they say it is all sand and sun.
+== after_warden
+Ilse: Floor Five waits above the Weeping Ridge. The Waystone will take you when you are ready.
+-> menu
+== menu
+* What is this place? -> place
+* Farewell. -> end
+== place
+Ilse: The Spire's fourth floor. Lakes, a ferry town and a chapel at the bottom of the water. The Glass Shallows east, the Mere west, the Weeping Ridge north.
+Ilse: Rest at the Waystone and it will carry you back down whenever you need.
+-> menu
+"

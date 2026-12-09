@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "stillwater_bell"
+title = "The Shore Bell"
+location = "Stillwater Landing"
+floor_number = 4
+text = "A small bell on a post by the jetty. Tamsin rings it once for every ferry that comes back.
+
+The rope is new. The bell is very old, and has the Lumen Forge's mark on its lip."

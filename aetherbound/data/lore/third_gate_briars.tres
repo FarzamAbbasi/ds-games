@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "third_gate_briars"
+title = "The Briar Seal"
+location = "The Thorn Crown"
+floor_number = 3
+text = "Briars run through the Third Gate's seal like veins. Carved in the arch: THE WARDEN OF THORN SLEEPS WHILE THE FOREST IS FED.
+
+Someone has added, in charcoal: FED WITH WHAT?"

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "zara"
+lines = "== start
+[quest_ready:dunes_hunt] -> hunt_turn_in
+[quest_active:dunes_hunt] -> hunt_waiting
+[quest_available:dunes_hunt] -> hunt_offer
+[quest_active:dunes_welcome, !flag:met_zara] -> first_meet
+Zara: Glass for sale, glass for trade. Shade's extra.
+-> menu
+== first_meet
+{set_flag:met_zara}
+Zara: Marek's newest find. Zara Quell. I trade glass and blades and anything that survives the sun.
+Zara: Browse all you like. Touching is free, mostly.
+-> menu
+== hunt_offer
+Zara: The Buried Bazaar's full of Sun Glass, and full of the dead that guard it.
+Zara: Break six Sandscour Thralls and two Dune Sentinels, and bring me four pieces of Sun Glass. I'll pay in steel.
+* Consider it done. -> end {start_quest:dunes_hunt}
+* Not today. -> end
+== hunt_waiting
+Zara: Six Thralls, two Sentinels, four pieces of glass. The bazaar's east.
+== hunt_turn_in
+Zara: Oh, that's good glass. Clear all the way through.
+{complete_quest:dunes_hunt}
+Zara: That scimitar's folded with sun glass. Marek was asking for you, too.
+== menu
+* Show me your wares. -> end {shop}
+* Farewell. -> end
+"

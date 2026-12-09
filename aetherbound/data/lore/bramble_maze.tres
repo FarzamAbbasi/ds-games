@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "bramble_maze"
+title = "The Gardener's Plan"
+location = "The Bramble Maze"
+floor_number = 3
+text = "A bronze plate, half-swallowed by thorn: LUMEN FORGE · BIOME 3 · PROCEDURAL HEDGE TEST.
+
+The hedges no longer match the plan engraved beneath it. They have been growing on their own for a long time."

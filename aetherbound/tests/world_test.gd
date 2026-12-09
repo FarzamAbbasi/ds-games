@@ -164,7 +164,11 @@ func load_scene(path: String) -> void:
 
 func _data_tests() -> void:
 	print("== Content data")
-	check(ItemDB.all_quests().size() == 8, "eight quests load (%d)" % ItemDB.all_quests().size())
+	var f1_quests := 0
+	for id in ["first_steps", "north_road", "chapel_bones", "below_lumen", "the_first_gate"]:
+		if ItemDB.get_quest(id) != null:
+			f1_quests += 1
+	check(f1_quests == 5 and ItemDB.all_quests().size() >= 5, "Floor 1's five quests load (%d in all)" % ItemDB.all_quests().size())
 	for id in ["maren", "orrin", "brannoc", "ilsabet", "veyra"]:
 		var d := load("res://data/dialogue/%s.tres" % id) as DialogueData
 		check(d != null and d.nodes().has("start") and d.errors().is_empty(),

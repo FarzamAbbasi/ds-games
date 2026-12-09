@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rpg/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "briarheart_greatsword"
+display_name = "Briarheart Greatsword"
+description = "Two-handed and heavy as a fallen bough. Briar roots are bound around the fuller."
+kind = 0
+slot = 1
+icon = "greatsword"
+icon_colour = Color(0.45, 0.7, 0.35, 1)
+weight = 7.5
+value = 300
+required_level = 11
+max_stack = 1
+weapon_kind = "2h_sword"
+damage = 46.0
+strength = 3

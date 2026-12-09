@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FloorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/floor_data.gd" id="1_floor"]
+
+[resource]
+script = ExtResource("1_floor")
+floor_number = 4
+display_name = "Mirrorfall Lakes"
+subtitle = "Still water that remembers every face"
+scene_path = "res://scenes/world/floors/floor_004/floor_004.tscn"
+recommended_level = 13
+music_town = "mirrorfall"
+music_wild = "mirrorfall"
+ambience = "mirrorfall"
+footsteps = "grass"
+outdoors = true
+weather_weights = {"clear": 3, "cloudy": 2, "rain": 1, "mist": 5}
+loading_tips = PackedStringArray("Drowned Thralls are quick. Dodge through them, not away from them.", "Mirror Sentinels block often. Heavy blows and parries open them up.", "Tamsin buys Mirror Shards. Look at them as little as you can.", "Superior Healing Draughts restore 150 health. Tamsin sells them; so do the lakes, sometimes.", "Rest at a Waystone to travel between the floors you have opened.")

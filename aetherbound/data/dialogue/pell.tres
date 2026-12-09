@@ -6,12 +6,15 @@
 script = ExtResource("1_d")
 id = "pell"
 lines = "== start
+[quest_ready:the_iron_warden] -> warden_turn_in
 [quest_ready:second_gate] -> gate_turn_in
 [quest_active:second_gate] -> gate_waiting
 [quest_available:second_gate] -> gate_offer
 [quest_ready:highland_welcome] -> welcome_turn_in
 [quest_active:highland_welcome] -> welcome_waiting
 [quest_available:highland_welcome] -> welcome_offer
+[quest_done:the_iron_warden] -> after_warden
+[quest_active:the_iron_warden] -> warden_waiting
 [quest_done:second_gate] -> after_gate
 Pell: Lanterns lit, boots dry. That's a good day up here.
 -> menu
@@ -38,8 +41,19 @@ Pell: North, up the pass, to the Cinder Ridge. Look at the seal and come back in
 Pell: Cold, you say? Like it was waiting for something that hasn't happened yet?
 {complete_quest:second_gate}
 Pell: Then we keep mapping, and we keep climbing when it opens. Wear that charm. Hadda made three and she likes you.
+Pell: And talk to Hadda. If anyone up here knows how to warm a thing, it's her.
 == after_gate
-Pell: The Second Gate's still cold. When it wakes, the Lanternbearers will know first, and you'll be second.
+Pell: The Second Gate's still cold. Hadda has ideas about that. She always has ideas.
+-> menu
+== warden_waiting
+Pell: The gate's open. Whatever's in that forge, the Lanternbearers want it mapped and you want it dead. Same direction.
+-> menu
+== warden_turn_in
+Pell: You're back, and the whole camp felt it when the Warden fell. Floor Three lit up above the ridge like a lantern.
+{complete_quest:the_iron_warden}
+Pell: Take the sigil. It's the Lanternbearers' way of saying we'll follow you up. Carefully. A few steps behind.
+== after_warden
+Pell: Floor Three's waiting above the ridge. The Waystone will take you when you're ready.
 -> menu
 == menu
 * What is this place? -> place

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LoreEntry" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/story/lore_entry.gd" id="1_l"]
+
+[resource]
+script = ExtResource("1_l")
+id = "briarhold_lantern"
+title = "The Lantern Tree"
+location = "Briarhold"
+floor_number = 3
+text = "An old oak at the edge of camp, hung with dozens of Lanternbearer lanterns. Each one has a name tag tied to the handle.
+
+Wren lights a new one for every climber who arrives. She does not take them down."

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_d"]
+
+[resource]
+script = ExtResource("1_d")
+id = "wren"
+lines = "== start
+[quest_ready:thornwild_warden] -> warden_turn_in
+[quest_active:thornwild_warden] -> warden_waiting
+[quest_available:thornwild_warden] -> warden_offer
+[quest_ready:thornwild_survey] -> survey_turn_in
+[quest_active:thornwild_survey] -> survey_waiting
+[quest_available:thornwild_survey] -> survey_offer
+[quest_ready:thornwild_welcome] -> welcome_turn_in
+[quest_active:thornwild_welcome] -> welcome_waiting
+[quest_available:thornwild_welcome] -> welcome_offer
+[quest_done:thornwild_warden] -> after_warden
+Wren: Lanterns lit, paths clear. The trees are behaving.
+-> menu
+== welcome_offer
+Wren: Another one through the Second Gate. Wren Holloway, Lanternbearers. Pell sends his regards, and says you hit hard.
+Wren: This is Thornwild, $name. Everything here grows, and some of it grows towards you.
+Wren: Two things. Meet Odo, our herbalist, by the tavern. Then look at the Bramble Maze, east along the old road. Look, don't fight. Yet.
+* I'll do both. -> end {start_quest:thornwild_welcome}
+* Later. -> end
+== welcome_waiting
+Wren: Odo's by the tavern, the maze is east. Come back when you've seen both.
+== welcome_turn_in
+Wren: So you've seen the maze. The hedges move at night. Not much. Enough.
+{complete_quest:thornwild_welcome}
+Wren: Take those draughts. Odo will want help, and he pays in things that actually heal.
+== survey_offer
+Wren: The maze is quieter. Now I want the rest of the floor on the map.
+Wren: West of camp there's a sunken grove under one great root. Hollowroot. Find it. Then climb the Thornway north to the Thorn Crown and look at the Third Gate's seal.
+* I'll go. -> end {start_quest:thornwild_survey}
+* Not yet. -> end
+== survey_waiting
+Wren: Hollowroot to the west, then north up the Thornway to the gate. Look at the seal and come back.
+== survey_turn_in
+Wren: Briars through the seal, you say? Then the forest is holding it shut. And forests can be persuaded.
+{complete_quest:thornwild_survey}
+{set_flag:third_gate_unsealed}
+Wren: I've been burning Odo's briar hearts in the lantern on the ridge. Hear that? The Crown just let go.
+-> warden_offer
+== warden_offer
+Wren: Whatever's past that gate has been feeding this forest for a long time. Go through and put it down.
+* I'll go through. -> end {start_quest:thornwild_warden}
+* Give me a moment. -> end
+== warden_waiting
+Wren: The Third Gate's open. Through it, to the throne. I'll keep a lantern lit for you.
+-> menu
+== warden_turn_in
+Wren: You're back. The whole forest sighed when she fell. Even the trees sounded relieved.
+{complete_quest:thornwild_warden}
+Wren: Take the sigil. Floor Four is waiting above the Crown, and I'm told it's mostly water.
+== after_warden
+Wren: Floor Four's above the Crown. The Waystone will take you when you're ready.
+-> menu
+== menu
+* What is this place? -> place
+* Farewell. -> end
+== place
+Wren: The Spire's third floor. A forest that grew over the builders' gardens. The Bramble Maze east, Hollowroot west, the Thorn Crown north.
+Wren: Rest at the Waystone and it will carry you back down whenever you need.
+-> menu
+"

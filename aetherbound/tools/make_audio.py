@@ -510,11 +510,77 @@ def music():
                  pad_level=0.35, pluck_level=0.4, bass_level=0.3, warmth=1100)
 
 
+def floors_3_5():
+    """Milestone 11: music and ambience for Thornwild, Mirrorfall Lakes and the Sunken Dunes.
+    Generated after everything else, so the earlier files stay identical."""
+    L = 24.0
+    n = int(SR * L)
+    t = np.arange(n) / SR
+    # Thornwild ambience: dense leaves rustling, crickets and the odd creak of a bough.
+    rustle = filt(noise(L), "band", (2500, 7000)) * (0.4 + 0.6 * np.sin(2 * np.pi * t / L * 6) ** 2) * 0.25
+    leaves = filt(brown(L), "low", 400) * 0.5
+    crickets = np.zeros(n)
+    for k in range(3):
+        f = rng.uniform(4200, 5200)
+        rate = rng.uniform(14, 20)
+        gate = (np.sin(2 * np.pi * rate * t + k) > 0.6).astype(float) * (np.sin(2 * np.pi * t / L * (k + 2)) > -0.2)
+        crickets += np.sin(2 * np.pi * f * t) * filt(gate, "low", 120) * 0.05
+    bed = loop_smooth(rustle + leaves + crickets)
+    creaks = np.zeros(len(bed))
+    for k in range(5):
+        d = rng.uniform(0.5, 0.9)
+        tt = t_axis(d)
+        creak = np.sin(2 * np.pi * np.cumsum(np.linspace(rng.uniform(140, 220), rng.uniform(90, 140), len(tt))) / SR)
+        creak *= np.sin(np.pi * tt / d) ** 2 * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 34 * tt)))
+        place_loop(creaks, filt(creak, "band", (100, 900)) * 0.25, rng.uniform(0, L - 1.0))
+    save("ambience", "thornwild", norm(bed + creaks, 0.5), quality=3)
+    # Mirrorfall: water lapping on stone and a distant waterfall.
+    fall = filt(noise(L), "band", (300, 3000)) * 0.35 + filt(brown(L), "low", 250) * 0.4
+    lap = filt(noise(L), "band", (200, 900)) * (0.5 + 0.5 * np.sin(2 * np.pi * t / L * 9) ** 4) * 0.5
+    bed = loop_smooth(fall + lap)
+    plinks = np.zeros(len(bed))
+    for k in range(14):
+        f = rng.uniform(1400, 2600)
+        tt = t_axis(0.3)
+        drop = np.sin(2 * np.pi * np.cumsum(f * np.geomspace(1.0, 1.6, len(tt))) / SR) * np.exp(-tt * 22)
+        place_loop(plinks, drop * rng.uniform(0.1, 0.3), rng.uniform(0, L - 1.0))
+    save("ambience", "mirrorfall", norm(bed + plinks * 0.4, 0.5), quality=3)
+    # Sunken Dunes: hot, steady wind with a hiss of moving sand.
+    hot = filt(brown(L), "low", 600) * (0.7 + 0.3 * np.sin(2 * np.pi * t / L * 3) ** 2)
+    sand = filt(noise(L), "high", 5000) * (0.3 + 0.7 * np.clip(np.sin(2 * np.pi * t / L * 4), 0, 1) ** 2) * 0.3
+    save("ambience", "dunes", norm(loop_smooth(hot + sand), 0.5), quality=3)
+
+    # Thornwild: tense, F Lydian, a plucked ostinato over shifting pads.
+    f_chords = [[41, 48, 53, 59], [43, 50, 55, 59], [41, 48, 57, 60], [38, 45, 53, 57]]
+    mel = [(b, m, l, "pluck") for b, m, l in [
+        (0, 72, 1), (1, 71, 1), (2, 69, 2), (4, 67, 1), (5, 69, 1), (6, 71, 2), (8, 72, 3), (12, 77, 2),
+        (14, 76, 2), (16, 74, 1), (17, 72, 1), (18, 71, 2), (20, 69, 2), (22, 67, 2), (24, 65, 3), (28, 67, 4)]]
+    render_track("thornwild", 80, 16, f_chords, mel + [(b + 32, m, l, i) for b, m, l, i in mel],
+                 pad_level=0.32, pluck_level=0.42, bass_level=0.26, warmth=1200,
+                 arp={"steps": 8, "pattern": [0, 3, 1, 2, 0, 3, 2, 1], "level": 0.12, "octave": 12, "decay": 4.0})
+    # Mirrorfall Lakes: still and glassy, E-flat major, slow bells.
+    eb = [[39, 46, 51, 55], [44, 51, 56, 60], [36, 43, 48, 51], [41, 48, 53, 56]]
+    mel = [(b, m, l, "bell") for b, m, l in [(0, 75, 3), (4, 79, 2), (6, 77, 2), (8, 75, 4), (12, 72, 4),
+                                            (16, 74, 2), (18, 75, 2), (20, 79, 3), (24, 82, 2), (26, 80, 2), (28, 79, 4)]]
+    render_track("mirrorfall", 62, 16, eb, mel + [(b + 32, m, l, i) for b, m, l, i in mel],
+                 pad_level=0.4, bell_level=0.3, bass_level=0.18, warmth=1700)
+    # Sunken Dunes: D Phrygian dominant, hand drums and a winding pluck.
+    dp = [[38, 45, 50, 54], [39, 46, 51, 55], [38, 45, 50, 54], [36, 43, 48, 51]]
+    mel = [(b, m, l, "pluck") for b, m, l in [
+        (0, 74, 1), (1, 75, 0.5), (1.5, 74, 0.5), (2, 72, 1), (3, 70, 1), (4, 69, 2), (6, 70, 1), (7, 72, 1),
+        (8, 74, 4), (16, 78, 1), (17, 77, 0.5), (17.5, 75, 0.5), (18, 74, 2), (20, 72, 1), (21, 70, 1),
+        (22, 69, 2), (24, 70, 1), (25, 69, 1), (26, 67, 2), (28, 66, 4)]]
+    render_track("dunes", 70, 16, dp, mel + [(b + 32, m, l, i) for b, m, l, i in mel],
+                 pad_level=0.3, pluck_level=0.45, bass_level=0.28, warmth=1300,
+                 drums={"pattern": ["T", "", "", "T", "S", "", "T", ""], "level": 0.5})
+
+
 if __name__ == "__main__":
     try:
         sfx()
         ambience()
         music()
+        floors_3_5()
     finally:
         shutil.rmtree(STAGE, ignore_errors=True)
     for w in written:
