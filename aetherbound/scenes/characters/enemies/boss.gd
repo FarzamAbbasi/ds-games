@@ -114,7 +114,7 @@ func _aggro() -> void:
 	engaged = true
 	fight_time = 0.0
 	_special_cd = 5.0
-	target = get_tree().get_first_node_in_group("player") as Player
+	_ensure_target()
 	EventBus.boss_engaged.emit(self)
 	_enter(State.ALERT)
 	special = "awaken"
@@ -144,7 +144,7 @@ func _alert(delta: float) -> void:
 
 
 func _should_give_up() -> bool:
-	if not _can_engage():
+	if not _ensure_target():
 		return true
 	return target.global_position.distance_to(home) > boss.arena_radius
 
@@ -236,7 +236,9 @@ func _casting(delta: float) -> void:
 	if target:
 		facing = _flat_dir_to(target.global_position)
 	if _special_spawned < ph.nova_count and _state_t >= _special_next and target:
-		var lead := Vector3(target.velocity.x, 0.0, target.velocity.z) * 0.35
+		var tv: Variant = target.get("velocity")
+		var v: Vector3 = tv if tv is Vector3 else Vector3.ZERO
+		var lead := Vector3(v.x, 0.0, v.z) * 0.35
 		_spawn_aoe(target.global_position + lead, ph.nova_radius, ph.nova_telegraph, ph.nova_damage)
 		_special_spawned += 1
 		_special_next += ph.nova_interval
@@ -255,6 +257,7 @@ func _spawn_aoe(pos: Vector3, r: float, wait: float, mult: float) -> void:
 	a.colour = Color(1.0, 0.15, 0.1) if enraged else Color(1.0, 0.35, 0.15)
 	_aoes.append(a)
 	a.tree_exiting.connect(func(): _aoes.erase(a))
+	EventBus.aoe_spawned.emit(a)
 
 
 # --- Phases --------------------------------------------------------------------------------

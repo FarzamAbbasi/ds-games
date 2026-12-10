@@ -87,6 +87,9 @@ signal boss_reset(boss: Node3D)
 ## A boss died. Emitter: Boss. Listeners: GameState (defeat flag, floor unlock), Hud (victory
 ## banner), DungeonBuilder (opens the arena).
 signal boss_defeated(boss: Node3D)
+## A boss telegraphed a ground attack. Emitted by Boss; NetEnemies (host) shows it to the other
+## players in the scene, where it can hurt them.
+signal aoe_spawned(aoe: Node3D)
 
 # --- Story (Milestone 6) -------------------------------------------------------------------
 

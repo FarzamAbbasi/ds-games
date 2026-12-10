@@ -23,9 +23,35 @@ const BOSS_SCENE := "res://scenes/characters/enemies/boss.tscn"
 @export var unique_flag := ""
 
 var enemies: Array[Enemy] = []
+## In a multiplayer client sharing the host's scene, the host's enemies are shown instead and
+## this camp stays empty (see NetEnemies).
+var suspended := false
 ## Physics frames left to fill the camp at start (collision of a freshly built level may need a
 ## frame or two before spawn spots can be found).
 var _start_tries := 10
+
+
+func _ready() -> void:
+	add_to_group("enemy_spawner")
+
+
+## Empty the camp and stop spawning (multiplayer: the host's enemies are shown instead).
+func suspend() -> void:
+	suspended = true
+	set_physics_process(false)
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
+
+
+## Fill the camp again, as at the start.
+func resume() -> void:
+	if not suspended:
+		return
+	suspended = false
+	_start_tries = 10
+	set_physics_process(true)
 
 
 func _physics_process(_delta: float) -> void:
@@ -44,6 +70,8 @@ func _physics_process(_delta: float) -> void:
 ## Spawn one enemy now. Returns it, or null if no free spot was found.
 ## `warn`: report a failure (off while the camp is still retrying at start).
 func spawn_one(rise: bool, warn := true) -> Enemy:
+	if suspended:
+		return null
 	if enemy_data == null:
 		push_error("%s has no enemy_data" % name)
 		return null
@@ -54,6 +82,7 @@ func spawn_one(rise: bool, warn := true) -> Enemy:
 		return null
 	var e := (load(BOSS_SCENE if enemy_data is BossData else ENEMY_SCENE) as PackedScene).instantiate() as Enemy
 	e.data = enemy_data
+	e.data_path = enemy_data.resource_path
 	if leash_radius > 0.0:
 		e.data = enemy_data.duplicate()
 		e.data.leash_radius = leash_radius

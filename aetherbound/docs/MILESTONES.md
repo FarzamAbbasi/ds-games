@@ -1470,10 +1470,107 @@ The floors test plays each floor in turn:
 
 ---
 
-## ⏭ Milestone 12 – Shared enemies (next)
-- In multiplayer, the host simulates every enemy and boss. Clients see the same enemies, in the
-  same places, and their hits count.
-- A test with a host and a client.
+## ✅ Milestone 12 – Shared enemies (complete)
 
-## Later
-- **Milestone 13:** button icons and the hardcore memorial.
+### Completed features
+- **The host runs the enemies of its scene for everyone there.** About 10 times a second, each
+  other player in that scene gets a snapshot of the enemies within 110 m of them: position,
+  facing, animation, health, and for bosses the phase, fight and enrage state.
+- **Clients show copies.** A client in the host's scene empties its own enemy camps and shows
+  `NetEnemy` copies of the host's enemies. The copies are drawn 0.12 s behind and interpolated, as
+  other players are. They are ordinary enemies to the rest of the game: lock-on, health bars,
+  damage numbers, and the boss bar with phases and enrage.
+- **Hits are checked by the host.** A client's hit on a copy goes to the host, which checks:
+  - the types and that the numbers are finite
+  - a size between 0 and 1,500
+  - at most 10 hits a second
+  - that the enemy exists and is alive
+  - that the player stands within 7 m of it
+
+  The hit is then applied to the real enemy, which turns on that player. Parries work the same way.
+- **Enemies fight every player.** Enemies target *climbers*: the nearest one they can fight (alive,
+  not in a safe zone, not in a cutscene). On the host every other player is a climber with a
+  hurtbox. An enemy's hit on a client goes to that client's game, where their own player takes it,
+  so blocking, parrying and dodging work exactly as offline.
+- **Boss ground attacks** are relayed and play in each client's game, where they can hurt that
+  player.
+- **Kill credit:** everyone who hit a shared enemy, and their party members in the scene, earns the
+  kill: XP, their own loot roll, quest progress, and for a boss the defeat flag and the next floor.
+  A player who didn't fight (and isn't in a fighter's party) earns nothing. Nobody is credited
+  twice.
+- **Leaving:** when the host leaves the scene or the game, the copies go and the client's own camps
+  fill again. In scenes the host isn't in, each game runs its own enemies, as before.
+- **Protocol version 2.** The movement state also says whether the player is in a safe zone or a
+  cutscene. Games of different versions refuse each other, as before.
+
+### Files
+- **New:**
+  - `scenes/world/common/net_enemies.gd` (host and client logic)
+  - `scenes/characters/enemies/net_enemy.{gd,tscn}` (the client's copy)
+  - `tests/shared_test.{gd,tscn}`, `tests/shared_client.{gd,tscn}`
+- **Changed:**
+  - `scripts/net/net_session.gd` (protocol 2: `_c_hit`, `_c_parry`, `_s_enemies`, `_s_hurt`,
+    `_s_aoe`, `_s_credit`, `party_of`, `host_scene`)
+  - `scenes/characters/enemies/enemy.gd` (climber targeting, kill-credit tracking, `data_path`)
+  - `scenes/characters/enemies/boss.gd` (climber targeting, `aoe_spawned`)
+  - `scenes/characters/player/player.gd` (a climber, `can_be_targeted`)
+  - `scenes/characters/remote/remote_climber.gd` (targetable on the host: hurtbox, velocity, safe)
+  - `scenes/world/common/net_avatars.gd` (the safe flag, `climber_hurt`, `mark_teleport`, no party
+    message for shared kills)
+  - `scenes/world/common/enemy_spawner.gd` (`suspend` / `resume`)
+  - `scenes/world/common/floor_base.gd` (adds NetEnemies)
+  - `scenes/ui/boss_bar.gd` (shows a boss copy too)
+  - `autoload/event_bus.gd` (`aoe_spawned`)
+  - `scenes/menus/main_menu.tscn` (build label), README, ARCHITECTURE
+
+### How to run
+Host a game, and have a second game join it. Both go to the same scene as the host, for example
+Floor 1:
+```bash
+godot --path . -- --host
+godot --path . -- --join=127.0.0.1
+```
+The second game's skeletons are now the host's. Fight the same skeleton from both games.
+
+### How to test
+```bash
+godot --headless --path . res://tests/shared_test.tscn   # 63 checks; starts a second game process
+```
+The shared test has three parts:
+1. **A client session in the same process** checks the protocol:
+   - snapshots, only in range and only in the host's scene
+   - the skeleton turning on the client, and its hits arriving as hurts
+   - hits applied, and seven kinds of bad hit refused (too big, NaN, wrong types, missing fields,
+     unknown enemy, negative, too far away), plus the rate limit
+   - a parry, and a relayed ground attack
+   - kill credit for the fighter only, then shared with the party, never twice
+2. **A second Godot process joins as a real game.** Its camps empty and copies appear. The host's
+   skeletons hurt it, and it kills one with XP and kill credit while the host earns nothing.
+   Leaving brings its own skeletons back. Its 14 checks are written to a file and reported by the
+   host.
+3. **A boss copy:** the boss bar, phases, enrage, and the defeat credit (flag and floor unlock).
+
+### Test results (2026-12-10)
+- **Headless:** all 13 suites pass. shared 63, floors 253, forge 68, net 107, expansion 99,
+  save 91, story 56, boss 73, world 136, rpg 131, combat 65, smoke 28, flow 9: **1,179 checks**,
+  with no errors or leaks. After two test-only timing fixes, the shared test passed every run
+  (10 runs in a row: 9 headless, 1 windowed).
+- **Windowed:** the shared test passes with the host in a window.
+
+### Known issues / limitations
+- **Enemies are shared only in the host's scene.** Elsewhere each game runs its own. A dedicated
+  server running every occupied scene would lift this.
+- **The host is trusted.** A client trusts its own player's health (as in Milestone 9), so a
+  modified client could ignore hurts. Fixing this needs a server that owns every player's health.
+- **A client's damage number shows its raw hit.** If the host's enemy blocks it, the health bar
+  shows the smaller loss a moment later.
+- **Loot is personal.** Each earner rolls their own; nothing is split or traded.
+- **Chests, gates, levers and quest state** stay per game.
+- **Host-side hits use the client's last reported position** (up to about 0.1 s old), so the reach
+  check allows 7 m.
+
+---
+
+## ⏭ Milestone 13 – Polish: button icons and the hardcore memorial (next)
+- **Button icons:** controller and keyboard prompts drawn as icons instead of text.
+- **Hardcore memorial:** a list of fallen hardcore climbers.

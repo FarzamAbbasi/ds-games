@@ -43,6 +43,7 @@ var waystone_menu: WaystoneMenu
 var atmosphere: Atmosphere
 ## Multiplayer: other players in this scene, and the chat / party HUD (Milestone 9).
 var net_avatars: NetAvatars
+var net_enemies: NetEnemies
 var social_hud: SocialHud
 ## Highest-priority zone the player is currently inside (null before the first physics frame).
 var current_zone: AreaZone
@@ -101,6 +102,10 @@ func _ready() -> void:
 	net_avatars.name = "NetAvatars"
 	add_child(net_avatars)
 	net_avatars.bind(self, Net)
+	net_enemies = NetEnemies.new()
+	net_enemies.name = "NetEnemies"
+	add_child(net_enemies)
+	net_enemies.bind(self, Net, net_avatars)
 	if floor_data and floor_data.outdoors:
 		atmosphere = Atmosphere.new()
 		atmosphere.name = "Atmosphere"

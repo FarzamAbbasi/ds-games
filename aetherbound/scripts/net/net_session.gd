@@ -14,7 +14,14 @@
 ## - **Chat:** the host strips markup, trims to 200 characters, limits each player to 5 messages
 ##   per 5 seconds, and routes "say" to everyone and "party" to the party.
 ## - **Parties:** invite → accept / decline, at most 4 members. Members get each other's kill credit
-##   for quests (each game still runs its own enemies).
+##   for quests.
+## - **Shared enemies** (protocol 2): in the scene the host is in, the host runs every enemy and
+##   boss. It sends the players there a snapshot about 10 times a second; their games show
+##   NetEnemy copies. A client's hit on a copy goes to the host, which checks it (rate, size,
+##   distance) and applies it to the real enemy; an enemy's hit on a client comes back as a "hurt"
+##   the client's own player takes (so blocking, parrying and dodging stay local). Boss ground
+##   attacks are relayed, and everyone who hit an enemy (and their party there) gets the kill.
+##   In scenes the host isn't in, each game runs its own enemies as before. See NetEnemies.
 ## Clients never decide for other players: every message to another player goes through the host.
 class_name NetSession
 extends Node
@@ -33,8 +40,17 @@ signal system_message(text: String)
 signal corrected(position: Vector3)
 ## A party member in the same scene killed `enemy_id` (counts for this player's quests).
 signal party_kill(enemy_id: String, from_name: String)
+## Shared enemies (see NetEnemies). Client side: a snapshot of the host's enemies near this
+## player, a hit from enemy `net_id`, a boss ground attack, and the credit for a kill.
+signal enemies_received(snapshot: Array)
+signal hurt_received(net_id: int, d: Array)
+signal aoe_received(d: Array)
+signal credit_received(net_id: int)
+## Host side: player `peer` hit (or parried) shared enemy `net_id`. Already type- and rate-checked.
+signal enemy_hit(peer: int, net_id: int, d: Array)
+signal enemy_parried(peer: int, net_id: int)
 
-const PROTOCOL := 1
+const PROTOCOL := 2
 const DEFAULT_PORT := 24680
 const MAX_PLAYERS := 8
 const MAX_PARTY := 4
@@ -46,6 +62,10 @@ const CHAT_BURST := 5
 const CHAT_WINDOW := 5.0
 const NAME_MAX := 20
 const HELLO_TIMEOUT := 5.0
+## Hits a client may report per second (a fast combo lands about 4).
+const HIT_RATE := 10
+## The largest single hit a client may report (well above any weapon, skill and critical).
+const MAX_HIT := 1500.0
 
 ## "offline", "hosting", "connecting" or "connected".
 var status := "offline"
@@ -69,6 +89,7 @@ var _invites := {}          # target id -> {from id: true}
 var _chat_times := {}       # id -> Array of times
 var _last_state := {}       # id -> [time, position]
 var _waiting_hello := {}    # id -> time connected
+var _hit_times := {}        # id -> Array of times
 
 
 func _ready() -> void:
@@ -135,6 +156,11 @@ func party_members() -> Array[int]:
 	for id: int in _members(p):
 		out.append(id)
 	return out
+
+
+## Everyone in player `id`'s party, `id` included (empty if not in one). Host and clients.
+func party_of(id: int) -> Array[int]:
+	return _members(int((roster.get(id, {}) as Dictionary).get("party", 0)))
 
 
 func _members(party: int) -> Array[int]:
@@ -205,6 +231,7 @@ func leave() -> void:
 	_chat_times.clear()
 	_last_state.clear()
 	_waiting_hello.clear()
+	_hit_times.clear()
 	if was_online:
 		_set_status("offline")
 		roster_changed.emit()
@@ -247,6 +274,7 @@ func _on_peer_disconnected(id: int) -> void:
 	states.erase(id)
 	_last_state.erase(id)
 	_chat_times.erase(id)
+	_hit_times.erase(id)
 	_invites.erase(id)
 	for t: int in _invites:
 		(_invites[t] as Dictionary).erase(id)
@@ -265,7 +293,7 @@ func send_state(state: Dictionary, teleport := false) -> void:
 		return
 	var a := [String(state.get("scene", "")), state.get("pos", Vector3.ZERO), float(state.get("yaw", 0.0)),
 			String(state.get("clip", "")), String(state.get("upper", "")), float(state.get("hp", 1.0)),
-			bool(state.get("dead", false)), int(state.get("floor", 0)), teleport]
+			bool(state.get("dead", false)), int(state.get("floor", 0)), teleport, bool(state.get("safe", false))]
 	if is_host():
 		_accept_state(1, a)
 	else:
@@ -322,6 +350,49 @@ func report_kill(enemy_id: String) -> void:
 		_handle_kill(1, enemy_id)
 	elif is_online():
 		rpc_id(1, "_c_kill", enemy_id)
+
+
+# --- Shared enemies ------------------------------------------------------------------------
+
+## Host: the snapshot of shared enemies for player `peer`.
+func send_enemies(peer: int, snapshot: Array) -> void:
+	if is_host() and peer != 1 and roster.has(peer):
+		rpc_id(peer, "_s_enemies", snapshot)
+
+
+## Client: the local player hit shared enemy `net_id`. d = [amount, poise, knockback, heavy, direction].
+func send_hit(net_id: int, d: Array) -> void:
+	if status == "connected":
+		rpc_id(1, "_c_hit", net_id, d)
+
+
+## Client: the local player parried shared enemy `net_id`.
+func send_parry(net_id: int) -> void:
+	if status == "connected":
+		rpc_id(1, "_c_parry", net_id)
+
+
+## Host: shared enemy `net_id` hit player `peer`. d = [amount, poise, knockback, heavy, unblockable, direction].
+func send_hurt(peer: int, net_id: int, d: Array) -> void:
+	if is_host() and roster.has(peer) and peer != 1:
+		rpc_id(peer, "_s_hurt", net_id, d)
+
+
+## Host: a boss ground attack for player `peer`. d = [position, radius, delay, damage, net_id of the boss].
+func send_aoe(peer: int, d: Array) -> void:
+	if is_host() and roster.has(peer) and peer != 1:
+		rpc_id(peer, "_s_aoe", d)
+
+
+## Host: player `peer` earned the kill of shared enemy `net_id`.
+func send_credit(peer: int, net_id: int) -> void:
+	if is_host() and roster.has(peer) and peer != 1:
+		rpc_id(peer, "_s_credit", net_id)
+
+
+## The host's scene key ("" if unknown).
+func host_scene() -> String:
+	return String((roster.get(1, {}) as Dictionary).get("scene", ""))
 
 
 # --- Client → host -------------------------------------------------------------------------
@@ -403,6 +474,35 @@ func _c_kill(enemy_id: Variant) -> void:
 		_handle_kill(id, enemy_id)
 
 
+@rpc("any_peer", "call_remote", "reliable")
+func _c_hit(net_id: Variant, d: Variant) -> void:
+	var id := _mp.get_remote_sender_id()
+	if not is_host() or not roster.has(id) or not net_id is int or not d is Array or (d as Array).size() != 5:
+		return
+	var a := d as Array
+	if not (a[0] is float and a[1] is float and a[2] is float and a[3] is bool and a[4] is Vector3):
+		return
+	if not is_finite(a[0]) or not is_finite(a[1]) or not is_finite(a[2]) or not (a[4] as Vector3).is_finite():
+		return
+	if float(a[0]) <= 0.0 or float(a[0]) > MAX_HIT or float(a[1]) < 0.0 or float(a[1]) > MAX_HIT or absf(a[2]) > 30.0:
+		return
+	var times: Array = _hit_times.get(id, [])
+	times = times.filter(func(t: float) -> bool: return _clock - t < 1.0)
+	if times.size() >= HIT_RATE:
+		_hit_times[id] = times
+		return
+	times.append(_clock)
+	_hit_times[id] = times
+	enemy_hit.emit(id, net_id, a)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_parry(net_id: Variant) -> void:
+	var id := _mp.get_remote_sender_id()
+	if is_host() and roster.has(id) and net_id is int:
+		enemy_parried.emit(id, net_id)
+
+
 # --- Host → clients ------------------------------------------------------------------------
 
 @rpc("authority", "call_remote", "reliable")
@@ -467,6 +567,26 @@ func _s_correct(pos: Vector3) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _s_kill(enemy_id: String, from_name: String) -> void:
 	party_kill.emit(enemy_id, from_name)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _s_enemies(snapshot: Array) -> void:
+	enemies_received.emit(snapshot)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_hurt(net_id: int, d: Array) -> void:
+	hurt_received.emit(net_id, d)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_aoe(d: Array) -> void:
+	aoe_received.emit(d)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_credit(net_id: int) -> void:
+	credit_received.emit(net_id)
 
 
 # --- Host logic ----------------------------------------------------------------------------
@@ -538,11 +658,11 @@ func _apply_info(id: int, d: Dictionary) -> void:
 
 ## Check a state from player `id` (the host's own included) and pass it on.
 func _accept_state(id: int, a: Variant) -> void:
-	if not a is Array or (a as Array).size() != 9:
+	if not a is Array or (a as Array).size() != 10:
 		return
 	var arr := a as Array
 	if not (arr[0] is String and arr[1] is Vector3 and arr[2] is float and arr[3] is String and arr[4] is String
-			and arr[5] is float and arr[6] is bool and arr[7] is int and arr[8] is bool):
+			and arr[5] is float and arr[6] is bool and arr[7] is int and arr[8] is bool and arr[9] is bool):
 		return
 	var s := _state_dict(arr)
 	var pos: Vector3 = s["pos"]
@@ -579,11 +699,11 @@ func _accept_state(id: int, a: Variant) -> void:
 
 func _state_dict(a: Array) -> Dictionary:
 	return {"scene": a[0], "pos": a[1], "yaw": a[2], "clip": a[3], "upper": a[4], "hp": clampf(a[5], 0.0, 1.0),
-			"dead": a[6], "floor": a[7]}
+			"dead": a[6], "floor": a[7], "safe": a[9] if a.size() > 9 else false}
 
 
 func _state_array(s: Dictionary) -> Array:
-	return [s["scene"], s["pos"], s["yaw"], s["clip"], s["upper"], s["hp"], s["dead"], s["floor"], false]
+	return [s["scene"], s["pos"], s["yaw"], s["clip"], s["upper"], s["hp"], s["dead"], s["floor"], false, s["safe"]]
 
 
 func _route_chat(id: int, raw: String, channel: String) -> void:

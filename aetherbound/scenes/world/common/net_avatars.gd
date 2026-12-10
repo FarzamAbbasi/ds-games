@@ -4,6 +4,8 @@
 ##   leave the scene or the game
 ## - applies the host's movement corrections
 ## - reports this player's kills to the party and counts party members' kills for quests
+##   (shared enemies' kills are credited by the host instead, see NetEnemies)
+## - on the host, lets enemies fight the other players (RemoteClimber.set_targetable)
 class_name NetAvatars
 extends Node3D
 
@@ -12,6 +14,9 @@ var floor_node: FloorBase
 var session: NetSession
 ## peer id -> RemoteClimber
 var avatars := {}
+
+## An enemy here hit another player (host only); NetEnemies passes it on.
+signal climber_hurt(climber: RemoteClimber, info: DamageInfo)
 
 var _send_t := 0.0
 var _teleport_next := true
@@ -60,7 +65,7 @@ func local_state() -> Dictionary:
 	var clips := p.model.clip_state()
 	return {"scene": scene_key(), "pos": p.global_position, "yaw": p.visual.rotation.y,
 			"clip": clips[0], "upper": clips[1], "hp": p.health.current / maxf(p.health.max_health, 1.0),
-			"dead": p.is_dead(), "floor": GameState.current_floor}
+			"dead": p.is_dead(), "floor": GameState.current_floor, "safe": p.in_safe_zone or p.cinematic}
 
 
 func _on_peer_state(id: int, state: Dictionary) -> void:
@@ -75,6 +80,8 @@ func _on_peer_state(id: int, state: Dictionary) -> void:
 		add_child(a)
 		avatars[id] = a
 		a.set_info(session.roster.get(id, {}), _in_my_party(id))
+		a.hurt.connect(_on_climber_hurt)
+	a.set_targetable(session.is_host())
 	a.push_state(state)
 
 
@@ -114,12 +121,21 @@ func _on_corrected(pos: Vector3) -> void:
 		_teleport_next = true
 
 
+## The local player was moved, not walked (the next state skips the host's speed check).
+func mark_teleport() -> void:
+	_teleport_next = true
+
+
 func _on_respawned(_reason: String) -> void:
 	_teleport_next = true
 
 
+func _on_climber_hurt(climber: RemoteClimber, info: DamageInfo) -> void:
+	climber_hurt.emit(climber, info)
+
+
 func _on_enemy_killed(enemy: Node3D) -> void:
-	if session and session.is_online() and enemy is Enemy:
+	if session and session.is_online() and enemy is Enemy and not enemy is NetEnemy and not (enemy as Enemy).shared:
 		session.report_kill((enemy as Enemy).data.id)
 
 

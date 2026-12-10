@@ -9,7 +9,9 @@ const GOLD := Color(1.0, 0.85, 0.55)
 const NOTCH := Color(1.0, 0.95, 0.8, 0.9)
 const ROMAN := ["I", "II", "III", "IV", "V"]
 
-var boss: Boss
+## The Boss, or a NetEnemy copy of one (multiplayer); both have boss, phase, engaged, enraged,
+## current_phase() and enrage_in().
+var boss = null
 var _name: Label
 var _title: Label
 var _bar: StatBar
@@ -74,9 +76,9 @@ func _label(size_px: int, colour: Color) -> Label:
 
 
 func _on_engaged(b: Node3D) -> void:
-	boss = b as Boss
-	if boss == null:
+	if not (b is Boss or (b is NetEnemy and (b as NetEnemy).boss != null)):
 		return
+	boss = b
 	_hide_t = 0.0
 	_name.text = boss.display_name()
 	_title.text = "   " + boss.boss.title
@@ -100,7 +102,7 @@ func _on_ended(b: Node3D) -> void:
 func _refresh_phase() -> void:
 	if boss == null:
 		return
-	var ph := boss.current_phase()
+	var ph: BossPhase = boss.current_phase()
 	_phase.text = "Phase %s  ·  %s" % [ROMAN[mini(boss.phase, ROMAN.size() - 1)], ph.phase_name]
 
 
@@ -110,7 +112,7 @@ func _draw_notches() -> void:
 	var w := _notches.size.x
 	var h := _notches.size.y
 	for i in range(1, boss.boss.phases.size()):
-		var x := w * boss.boss.phases[i].health_threshold
+		var x: float = w * boss.boss.phases[i].health_threshold
 		_notches.draw_line(Vector2(x, -2), Vector2(x, h + 2), NOTCH, 2.0)
 
 

@@ -3,6 +3,9 @@
 ## interruptions, RETURN (gives up, walks home and heals) and DEAD.
 ## At most MAX_ATTACKERS enemies swing at the player at the same time; the rest circle and wait,
 ## which keeps group fights readable.
+## Targets are "climbers" (group "climber"): the local Player, and on a multiplayer host the
+## other players' RemoteClimbers in the same scene. Each climber has can_be_targeted() and
+## aim_point(); the enemy picks the nearest one and switches when its target drops out.
 class_name Enemy
 extends CharacterBody3D
 
@@ -16,6 +19,9 @@ const SLEEP_DISTANCE := 70.0
 const CORPSE_TIME := 5.0
 
 static var _attackers: Array = []
+## Multiplayer host: decides whether the host earns a kill that other players took part in
+## (set by NetEnemies; takes the Enemy, returns bool). Unset offline.
+static var share_credit: Callable
 
 @export var data: EnemyData
 ## Play the rise-from-the-ground animation on spawn (respawns); initial spawns stand ready.
@@ -24,8 +30,16 @@ static var _attackers: Array = []
 var state := State.IDLE
 var home := Vector3.ZERO
 var facing := Vector3.FORWARD
-var target: Player
+var target: Node3D
 var model: CharacterModel
+## The EnemyData file this enemy comes from (its `data` may be a tweaked copy without a path,
+## e.g. with a camp's leash radius). Multiplayer copies are built from it.
+var data_path := ""
+## Kill credit: the local player hit this enemy / remote players (peer ids) who hit it (host).
+var local_hit := false
+var remote_hitters := {}
+## The host is sharing this enemy with other players (their game shows a NetEnemy copy).
+var shared := false
 ## Seconds since this enemy last took or dealt damage (the HUD shows bars for recent fights).
 var since_combat := INF
 
@@ -48,6 +62,7 @@ var _path := PackedVector3Array()
 var _path_goal := Vector3.INF
 var _path_t := 0.0
 var _path_i := 0
+var _retarget_t := 0.0
 
 @onready var visual: Node3D = $Visual
 @onready var health: HealthComponent = $Health
@@ -131,8 +146,11 @@ func bar_point() -> Vector3:
 # --- Main loop -----------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	if target == null:
-		target = get_tree().get_first_node_in_group("player") as Player
+	_retarget_t -= delta
+	if _retarget_t <= 0.0 or target == null or not is_instance_valid(target):
+		_retarget_t = 0.5
+		if target == null or not is_instance_valid(target) or not in_combat():
+			target = _nearest_climber(false)
 	_state_t += delta
 	since_combat += delta
 	_attack_cd = maxf(0.0, _attack_cd - delta)
@@ -235,7 +253,7 @@ func _look_for_player(delta: float) -> bool:
 	if _think_t > 0.0:
 		return false
 	_think_t = 0.25
-	if not _can_engage():
+	if not _ensure_target():
 		return false
 	var to := target.global_position - global_position
 	var d := to.length()
@@ -245,15 +263,43 @@ func _look_for_player(delta: float) -> bool:
 	var in_front := facing.dot(to.normalized()) > cos(deg_to_rad(70.0))
 	if d > 5.0 and not in_front:
 		return false
-	if not _line_of_sight(target.aim_point()):
+	if not _line_of_sight(target.call("aim_point")):
 		return false
 	_aggro()
 	return true
 
 
 func _can_engage() -> bool:
-	return target != null and is_instance_valid(target) and not target.is_dead() and not target.in_safe_zone \
-			and not target.cinematic
+	return _engageable(target)
+
+
+static func _engageable(t: Node3D) -> bool:
+	return t != null and is_instance_valid(t) and t.has_method("can_be_targeted") and bool(t.call("can_be_targeted"))
+
+
+## Keep the current target if it can still be fought, else switch to the nearest climber who can.
+func _ensure_target() -> bool:
+	if _can_engage():
+		return true
+	var t := _nearest_climber(true)
+	if t:
+		target = t
+	return t != null
+
+
+## The nearest climber (only those that can be fought, if `fightable`), or null.
+func _nearest_climber(fightable: bool) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group("climber"):
+		var c := n as Node3D
+		if c == null or (fightable and not _engageable(c)):
+			continue
+		var d := global_position.distance_squared_to(c.global_position)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
 
 
 func _aggro() -> void:
@@ -278,7 +324,7 @@ func _alert(delta: float) -> void:
 
 
 func _should_give_up() -> bool:
-	if not _can_engage():
+	if not _ensure_target():
 		return true
 	if global_position.distance_to(home) > data.leash_radius:
 		return true
@@ -394,6 +440,8 @@ func take_hit(info: DamageInfo) -> void:
 		EventBus.damage_dealt.emit(self, info)
 		return
 	since_combat = 0.0
+	if info.source is Player:
+		local_hit = true
 	var attacker_in_front := true
 	if is_instance_valid(info.source):
 		attacker_in_front = facing.dot(_flat_dir_to(info.source.global_position)) > 0.3
@@ -440,7 +488,7 @@ func _can_block() -> bool:
 
 
 func _aggro_from_hit(info: DamageInfo) -> void:
-	if info.source is Player and target == null:
+	if _engageable(info.source) and (target == null or state in [State.IDLE, State.PATROL, State.ALERT] or not _can_engage()):
 		target = info.source
 	if state in [State.IDLE, State.PATROL, State.ALERT]:
 		_enter(State.CHASE)
@@ -477,11 +525,20 @@ func _on_died() -> void:
 	var clips := data.death_clips
 	model.play_once(clips[randi() % clips.size()] if not clips.is_empty() else "Death_A", 0.08)
 	died.emit(self)
-	EventBus.enemy_killed.emit(self)
+	if credit_local():
+		EventBus.enemy_killed.emit(self)
 	await get_tree().create_timer(CORPSE_TIME, false).timeout
 	var tw := create_tween()
 	tw.tween_property(visual, "position:y", -1.6, 1.5)
 	tw.tween_callback(queue_free)
+
+
+## Does this game earn the kill (XP, loot, quest credit)? Always, unless other players fought it
+## on the host and the host's player didn't (then their party decides, see NetEnemies).
+func credit_local() -> bool:
+	if remote_hitters.is_empty() or local_hit:
+		return true
+	return share_credit.is_valid() and bool(share_credit.call(self))
 
 
 # --- Helpers -------------------------------------------------------------------------------

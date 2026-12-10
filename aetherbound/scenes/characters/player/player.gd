@@ -123,6 +123,7 @@ var focus_interactable: Interactable
 
 
 func _ready() -> void:
+	add_to_group("climber")
 	sheet = GameState.character
 	skill_cooldowns.resize(skills.size())
 	skill_cooldowns.fill(0.0)
@@ -168,6 +169,11 @@ func _on_leveled_up(_level: int) -> void:
 
 func is_dead() -> bool:
 	return state == State.DEAD
+
+
+## Can enemies pick a fight with this player? (Not while dead, in a safe zone or in a cutscene.)
+func can_be_targeted() -> bool:
+	return not is_dead() and not in_safe_zone and not cinematic
 
 
 func is_invulnerable() -> bool:

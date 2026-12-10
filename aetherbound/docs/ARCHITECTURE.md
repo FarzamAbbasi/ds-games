@@ -126,14 +126,16 @@ aetherbound/
 │       ├── common/            reusable world pieces: floor_base, island_terrain, prop_scatter,
 │       │                      grass_field, floating_island, area_zone, waystone, point_of_interest,
 │       │                      solid_props, enemy_spawner, loot_drop, interactable, aoe_telegraph,
-│       │                      atmosphere (day/night and weather), net_avatars (remote climbers)
+│       │                      atmosphere (day/night and weather), net_avatars (remote climbers),
+│       │                      net_enemies (shared enemies)
 │       ├── interactables/     chest, gate, lever, scene_door, lore_stone, waystone_rest (built in code)
 │       ├── dungeon/           dungeon_builder.gd, crypt.tscn (the Hollow Crypt), keep_hall.tscn (Varkhal's arena),
 │       │                      cinder_forge.tscn (Korrath's arena, beyond the Second Gate),
 │       │                      briar_throne.tscn, drowned_chapel.tscn, sunken_vault.tscn (Floors 3–5's boss arenas)
 │       └── floors/            floor_001/floor_001.tscn, floor_002/floor_002.tscn (the Ironvein Highlands),
 │                              floor_003 (Thornwild), floor_004 (Mirrorfall Lakes), floor_005 (the Sunken Dunes)
-├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test, net_test, forge_test, floors_test
+├── tests/                     smoke_test (movement/world), flow_test (menu→floor→title), combat_test, rpg_test, world_test, boss_test, story_test, save_test, expansion_test, net_test, forge_test, floors_test,
+│                              shared_test (+ shared_client, run as a second process)
 ├── tools/                     make_audio.py (synthesises every sound), make_floor2.py (writes Floor 2's scene and data),
 │                              floorgen.py (writes a whole floor from one description), make_floors_3_5.py (Floors 3–5)
 └── docs/                      this file, MILESTONES.md
@@ -369,8 +371,11 @@ Hud (CanvasLayer) hud.gd
 | InputHints | `device_changed(device)` | Hud, CutscenePlayer, DialogueBox, ShopMenu, CharacterMenu (re-label prompts) |
 | WaystoneRest | opens `FloorBase.waystone_menu` (WaystoneMenu) | WaystoneMenu: Rest, `travel(n)` → `GameState.enter_floor(n)` |
 | Net (NetSession) | `peer_state`, `roster_changed`, `peer_left`, `corrected`, `party_kill`, `status_changed` | NetAvatars (remote climbers, corrections, kill credit) |
+| Net (NetSession) | `enemies_received`, `hurt_received`, `aoe_received`, `credit_received`, `enemy_hit`, `enemy_parried` | NetEnemies (shared enemies) |
+| EventBus | `aoe_spawned` (Boss) | NetEnemies → `_s_aoe` to the players in the scene |
+| RemoteClimber | `hurt` → NetAvatars `climber_hurt` | NetEnemies → `_s_hurt` |
 | Net (NetSession) | `chat_received`, `system_message`, `invited`, `party_changed` | SocialHud (chat, party frame), MultiplayerPanel |
-| EventBus | `enemy_killed` | NetAvatars → `Net.report_kill` (party credit) |
+| EventBus | `enemy_killed` | NetAvatars → `Net.report_kill` (party credit; not for shared enemies, which the host credits) |
 | Buttons | `pressed` | connected in each menu's `_ready()`; AudioManager adds a click to each through `node_added` |
 
 To connect in the editor instead: select the node → **Node** dock → **Signals** → double-click the
@@ -577,7 +582,7 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
   v1 exists), and a hardcore "memorial" record.
 - **Tests** set `SaveManager.save_dir = "user://test_saves/"`.
 
-## 10. Multiplayer (Milestone 9, built)
+## 10. Multiplayer (Milestones 9 and 12, built)
 
 - **Transport:**
   - Godot high-level multiplayer over ENet (UDP, default port 24680, up to 8 players).
@@ -591,11 +596,22 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
   | Message | Host does |
   |---|---|
   | `_c_hello` {protocol, name, level, appearance} | refuses a wrong protocol or a full game; sanitises, makes the name unique, sends `_s_welcome`, broadcasts `_s_roster`, sends current states |
-  | `_c_state` [scene, pos, yaw, clip, upper, hp, dead, floor, teleport] at 12 Hz (unreliable, ordered) | checks types and finite numbers; refuses horizontal speed above 14 m/s (+1.5 m slack) unless it is a teleport or scene change and sends `_s_correct(last_pos)`; updates the roster scene; relays `_s_state` to players in the same scene |
+  | `_c_state` [scene, pos, yaw, clip, upper, hp, dead, floor, teleport, safe] at 12 Hz (unreliable, ordered) | checks types and finite numbers; refuses horizontal speed above 14 m/s (+1.5 m slack) unless it is a teleport or scene change and sends `_s_correct(last_pos)`; updates the roster scene; relays `_s_state` to players in the same scene |
   | `_c_chat` (text, "say" / "party") | strips markup and control characters, cuts to 200 characters, allows 5 per 5 s, routes to everyone or the party |
   | `_c_invite`, `_c_answer`, `_c_leave_party` | party rules: not already in one, at most 4, the lead passes on, a party of one disbands |
   | `_c_kill` (enemy id) | forwards `_s_kill` to party members in the sender's scene |
   | `_c_info` (level, appearance) | updates the roster |
+  | `_c_hit` (net id, [amount, poise, knockback, heavy, direction]) | checks types, finite numbers, 0 < amount ≤ 1,500 and at most 10 a second; NetEnemies then checks the enemy lives and the player stands within 7 m of it, and applies it to the real enemy with that player's RemoteClimber as the attacker |
+  | `_c_parry` (net id) | the same reach check, then `Enemy.on_parried()` |
+
+  Host → client, for shared enemies (protocol 2):
+
+  | Message | Client does |
+  |---|---|
+  | `_s_enemies` [[net id, data path, pos, yaw, clip, upper, health ratio, flags, phase], …] at 10 Hz (unreliable, ordered), only enemies within 110 m | creates, moves and removes `NetEnemy` copies; only `res://data/` enemy files are loaded |
+  | `_s_hurt` (net id, [amount, poise, knockback, heavy, unblockable, direction]) | the local player takes the hit (blocking, parrying and dodging work as usual) |
+  | `_s_aoe` [pos, radius, delay, damage, net id] | plays the boss's ground attack locally, where it can hurt the local player |
+  | `_s_credit` (net id) | the copy's kill counts here: XP, loot, quest progress; a boss's defeat flag and floor unlock |
 
 - **World side:**
   - FloorBase adds `NetAvatars`, which sends the local state and builds a `RemoteClimber` for each
@@ -603,13 +619,26 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
   - `RemoteClimber` keeps a short buffer of states and draws 0.12 s behind, interpolating position
     and yaw. A jump of more than 8 m snaps.
   - Animations come from `CharacterModel.clip_state()` / `apply_clip_state()`.
+  - **Shared enemies (Milestone 12):** FloorBase also adds `NetEnemies`. The host runs the
+    enemies of the scene it is in for everyone there.
+    - Enemies target *climbers* (group `climber`): the local `Player`, and on the host each
+      `RemoteClimber`, which gets a hurtbox (`set_targetable`). An enemy picks the nearest climber
+      it can fight (`can_be_targeted()`: alive, not in a safe zone or cutscene) and switches when
+      its target drops out.
+    - A client in the host's scene suspends its own camps (`EnemySpawner.suspend`) and shows
+      `NetEnemy` copies, which extend `Enemy` (so lock-on, health bars and the boss bar work) but
+      have no AI.
+    - Kill credit: `Enemy.remote_hitters` and `local_hit` record who hit it. Everyone who did, plus
+      their party members in the scene, earn the kill. The host's own share goes through
+      `Enemy.share_credit`. Offline, nothing changes.
+    - In any other scene, each game runs its own enemies.
   - `SocialHud` holds the chat box, the party frame and the status line. `MultiplayerPanel` is in
     the pause menu.
-- **Not shared (yet):** enemies, loot, bosses, doors and quests run in each player's own game. A
-  party shares kill credit only. Saves stay local.
+- **Not shared (yet):** loot (each earner rolls their own), doors, chests, levers and quests run in
+  each player's own game, and enemies are shared only in the host's scene. Saves stay local.
 - **Planned next:**
-  - Host-simulated enemies synchronised to clients, so climbers fight the same skeleton.
-  - A dedicated headless server export.
+  - A dedicated headless server export, so the shared world doesn't follow one player.
+  - Sharing enemies in every scene a player is in (the server would run each occupied scene).
   - Wall and terrain checks on movement.
 - **Accounts and persistence (designed, not built):**
   - A separate small web service with a database for accounts, characters, guilds and friends.
@@ -644,10 +673,10 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
 | 6 | Story | ✅ Data-driven story events and cutscenes (camera rails, letterbox, titles, subtitles, skip), a conversation camera, six lore stones in the journal, Floor 1's five story beats |
 | 7 | Save + death | ✅ Three JSON slots with backups, autosave, Waystone rest, Continue and Load Game, a death screen with choices, hardcore mode |
 | 8 | Expansion | ✅ Original synthesised sound, music and ambience with volume settings, particle effects, day/night, weather, device-aware prompts, Floor 2 (Ironvein Highlands: two enemy variants, NPCs, a smith, three quests, lore), Waystone travel. Floors 3–5 and a Floor 2 boss are not built yet. |
-| 9 | Multiplayer | ✅ ENet host/join (pause menu or command line), host-checked roster, movement and chat, remote climbers with interpolation, chat with party channel and commands, parties with a HUD frame and shared kill credit. Shared enemies, accounts, guilds and trading are designed, not built. |
+| 9 | Multiplayer | ✅ ENet host/join (pause menu or command line), host-checked roster, movement and chat, remote climbers with interpolation, chat with party channel and commands, parties with a HUD frame and shared kill credit. Accounts, guilds and trading are designed, not built. |
 | 10 | The Second Gate | ✅ The Cold Seal quest (Cinder Cores), the Cinder Forge arena, Korrath (3 phases, summons, epic loot), Floor 3 unlock, three cutscenes |
 | 11 | Floors 3–5 | ✅ Thornwild, Mirrorfall Lakes and the Sunken Dunes from a shared floor generator: camps, guides, merchants, two enemy types each, four quests each, lore, sealed gates, three bosses (Vexis, Ysolde, Ankharet), Waystone travel to all five floors |
-| 12 | Shared enemies | Host-simulated enemies in multiplayer |
+| 12 | Shared enemies | ✅ The host runs the enemies and bosses of its scene for everyone there: snapshots, host-checked hits and parries, enemies that fight any player, relayed boss ground attacks, kill credit for everyone who fought (and their party) |
 | 13 | Polish | Button icons, hardcore memorial |
 
 ---
