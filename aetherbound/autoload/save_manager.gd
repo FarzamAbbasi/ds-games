@@ -10,12 +10,19 @@
 ## manually; leaving through the pause menu or closing the window saves too. Nothing is written while
 ## `current_slot` is -1 (a scene started straight from the editor, or a test), while the player
 ## is dead, or while a scene is loading. Hardcore characters lose their slot when they die.
+##
+## The Memorial (Milestone 13): when a hardcore character falls, a line about them (name, level,
+## floor and place, what felled them, kills, bosses, time in the Spire, date) is added to
+## `memorial.json` in `save_dir` before their save is erased. It is kept apart from the slots,
+## newest first, at most MEMORIAL_MAX names. The title screen shows it.
 extends Node
 
 const SLOT_COUNT := 3
 const MIN_AUTOSAVE_GAP := 1.5       # seconds between two autosaves
 ## In a safe zone (towns), also autosave this often (seconds of play since the last save).
 const SAFE_ZONE_INTERVAL := 300.0
+## Names kept on the Memorial (the oldest are dropped past this).
+const MEMORIAL_MAX := 100
 
 var save_dir := "user://saves/"
 ## Slot the running game saves into; -1 = none (nothing is written).
@@ -305,9 +312,87 @@ func _on_quest_changed(_id: String, what: String) -> void:
 
 func _on_player_died() -> void:
 	_pending_reason = ""
+	if GameState.hardcore:
+		var f := _floor()
+		record_fallen(f.player.last_hit_by if f and f.player else "")
 	# One life: the save goes the moment they fall, so quitting can't undo it.
 	if GameState.hardcore and current_slot >= 0:
 		delete_slot(current_slot)
+
+
+# --- The Memorial ----------------------------------------------------------------------------
+
+func memorial_path() -> String:
+	return save_dir.path_join("memorial.json")
+
+
+## Everyone on the Memorial, newest first. Entries that don't look right are skipped.
+func memorial() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not FileAccess.file_exists(memorial_path()):
+		return out
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(memorial_path())) != OK or not json.data is Array:
+		return out                  # damaged: read as empty (the next name starts a new list)
+	var parsed: Array = json.data
+	for e: Variant in parsed:
+		if e is Dictionary and (e as Dictionary).get("name") is String:
+			out.append(_clean_entry(e))
+	return out
+
+
+static func _clean_entry(e: Dictionary) -> Dictionary:
+	var num := func(k: String) -> float: return float(e[k]) if e.get(k) is float or e.get(k) is int else 0.0
+	var txt := func(k: String) -> String: return String(e[k]).left(60) if e.get(k) is String else ""
+	return {"name": String(e["name"]).left(40), "level": int(num.call("level")), "floor": int(num.call("floor")),
+			"floor_name": txt.call("floor_name"), "place": txt.call("place"), "cause": txt.call("cause"),
+			"kills": int(num.call("kills")), "bosses": int(num.call("bosses")), "play_time": num.call("play_time"),
+			"time": num.call("time")}
+
+
+## Put the current (hardcore) character on the Memorial. Returns the entry.
+func record_fallen(cause: String) -> Dictionary:
+	var info := GameState.floor_data(GameState.current_floor)
+	var f := _floor()
+	var entry := {
+		"name": GameState.character_name, "level": GameState.character.level, "floor": GameState.current_floor,
+		"floor_name": info.display_name if info else "", "cause": cause,
+		"place": f.current_zone.zone_name if f and f.current_zone else "",
+		"kills": int(GameState.stats.get("kills", 0)), "bosses": int(GameState.stats.get("bosses", 0)),
+		"play_time": GameState.play_time, "time": Time.get_unix_time_from_system(),
+	}
+	var all := memorial()
+	all.push_front(_clean_entry(entry))
+	if all.size() > MEMORIAL_MAX:
+		all.resize(MEMORIAL_MAX)
+	if not _ensure_dir():
+		push_error("Cannot create the save folder %s" % save_dir)
+		return entry
+	var tmp := memorial_path() + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
+	if file == null:
+		push_error("Cannot write the Memorial")
+		return entry
+	file.store_string(JSON.stringify(all, "  "))
+	file.close()
+	DirAccess.rename_absolute(tmp, memorial_path())
+	return entry
+
+
+## One Memorial line for the title screen.
+static func memorial_line(e: Dictionary) -> String:
+	var minutes := int(float(e.get("play_time", 0.0)) / 60.0)
+	var where := "Floor %d" % int(e.get("floor", 1))
+	if String(e.get("floor_name", "")) != "":
+		where += " · " + String(e["floor_name"])
+	if String(e.get("place", "")) != "" and String(e["place"]) != String(e.get("floor_name", "")):
+		where += ", " + String(e["place"])
+	var cause := String(e.get("cause", ""))
+	return "%s  ·  Level %d  ·  %s\n%s  ·  %d foes, %d bosses  ·  %dh %02dm  ·  %s" % [
+			String(e.get("name", "?")), int(e.get("level", 1)), where,
+			("Felled by " + cause) if cause != "" else "Lost to the Spire",
+			int(e.get("kills", 0)), int(e.get("bosses", 0)), minutes / 60, minutes % 60,
+			local_time(float(e.get("time", 0.0)))]
 
 
 func _floor() -> FloorBase:

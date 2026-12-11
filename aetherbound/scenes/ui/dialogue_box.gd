@@ -20,7 +20,7 @@ var _context: GameDialogueContext
 var _root: Control
 var _speaker: Label
 var _text: Label
-var _hint: Label
+var _hint: PromptRow
 var _choices: VBoxContainer
 var _typing := false
 var _type_tween: Tween
@@ -252,14 +252,8 @@ func _build() -> void:
 	_choices = VBoxContainer.new()
 	_choices.add_theme_constant_override("separation", 6)
 	col.add_child(_choices)
-	_hint = Label.new()
-	_hint.text = "Continue:  %s" % InputHints.label("interact")
-	InputHints.device_changed.connect(_on_device_changed)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.add_theme_font_size_override("font_size", 14)
-	_hint.add_theme_color_override("font_color", Color(0.75, 0.77, 0.82))
+	_hint = PromptRow.new(15, Color(0.75, 0.77, 0.82))
+	_hint.name = "Hint"
+	_hint.alignment = BoxContainer.ALIGNMENT_END
+	_hint.set_template("Continue  {interact}")
 	col.add_child(_hint)
-
-
-func _on_device_changed(_d: String) -> void:
-	_hint.text = "Continue:  %s" % InputHints.label("interact")

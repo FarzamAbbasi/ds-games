@@ -25,7 +25,8 @@ const TRACKED_QUESTS := 3
 @onready var _xp_bar: StatBar = %XpBar
 @onready var _action_bar: ActionBar = %ActionBar
 @onready var _feed: VBoxContainer = %PickupFeed
-@onready var _prompt: Label = %Prompt
+## The interact prompt above the action bar: the button's icon, then what it does.
+var _prompt: PromptRow
 @onready var _tracker: VBoxContainer = %QuestTracker
 @onready var _compass: Compass = %Compass
 @onready var _zone: Label = %ZoneLabel
@@ -60,6 +61,16 @@ var _dialogue_open := false
 
 
 func _ready() -> void:
+	_prompt = PromptRow.new(22, Color(1, 0.95, 0.85), 6)
+	_prompt.name = "Prompt"
+	_prompt.visible = false
+	_prompt.alignment = BoxContainer.ALIGNMENT_CENTER
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.offset_left = -300.0
+	_prompt.offset_right = 300.0
+	_prompt.offset_top = -214.0
+	_prompt.offset_bottom = -174.0
+	$Root.add_child(_prompt)
 	_banner.modulate.a = 0.0
 	_toast.modulate.a = 0.0
 	_target_frame.visible = false
@@ -152,7 +163,7 @@ func _process(delta: float) -> void:
 	var it := player.focus_interactable if player else null
 	_prompt.visible = it != null
 	if it:
-		_prompt.text = "%s   %s" % [InputHints.label("interact"), it.prompt_text()]
+		_prompt.set_template("{interact}  " + it.prompt_text().replace("{", "(").replace("}", ")"))
 
 
 func _unhandled_input(event: InputEvent) -> void:

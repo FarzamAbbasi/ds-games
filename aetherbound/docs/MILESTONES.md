@@ -1571,6 +1571,90 @@ The shared test has three parts:
 
 ---
 
-## ⏭ Milestone 13 – Polish: button icons and the hardcore memorial (next)
-- **Button icons:** controller and keyboard prompts drawn as icons instead of text.
-- **Hardcore memorial:** a list of fallen hardcore climbers.
+## ✅ Milestone 13 – Polish: button icons and the hardcore Memorial (complete)
+
+### Completed features
+- **Button prompts are drawn as icons** for the device in use, and switch the moment you change
+  device:
+  - keyboard: key caps, with long names shortened (Esc, Space, Del)
+  - mouse: a mouse with the pressed button lit
+  - Xbox: the coloured A / B / X / Y buttons
+  - PlayStation: cross, circle, square and triangle in their colours
+  - Nintendo: lettered buttons
+  - every controller: shoulders, triggers, sticks, the d-pad (with the pressed arm lit) and the
+    small menu buttons (View, Menu, Share, Options, − and +)
+
+  All of them are drawn in code (`ButtonIcon`), so there are no image files and they scale to
+  any size.
+- **Where the icons appear:**
+  - the interact prompt above the action bar ("[icon] Talk to Elder Maren")
+  - the dialogue box (Continue)
+  - cutscenes (skip)
+  - the character menu (tabs and close)
+  - the shop (Leave)
+
+  Each is a `PromptRow` template such as `"{interact}  Talk to Pell"`. Its `text` gives the same
+  line in words.
+- **The Memorial.** When a hardcore climber falls, their line is carved before the save is
+  erased: name, level, floor and place, what felled them, foes and bosses defeated, time in the
+  Spire, and the date.
+  - It is kept in its own file next to the saves, newest first, at most 100 names. A damaged file
+    or bad entry never breaks the game.
+  - The title screen gets **The Memorial** (shown once there is a name), listing them.
+  - The hardcore death screen says the name is carved on the Memorial.
+
+### Files
+- **New:**
+  - `scenes/ui/button_icon.gd`, `scenes/ui/prompt_row.gd`
+  - `tests/polish_test.{gd,tscn}`
+- **Changed:**
+  - `autoload/input_hints.gd` (`icon_spec`, `short_key`)
+  - `scenes/ui/hud.gd` and `hud.tscn` (the prompt is a PromptRow)
+  - `scenes/ui/dialogue_box.gd`, `cutscene_player.gd`, `character_menu.gd`, `shop_menu.gd`
+  - `autoload/save_manager.gd` (`record_fallen`, `memorial`, `memorial_line`)
+  - `scenes/ui/death_screen.gd`
+  - `scenes/menus/main_menu.gd` and `.tscn` (the Memorial button and panel, build label)
+  - `tests/world_test.gd` (reads the new prompt)
+  - README, ARCHITECTURE
+
+### How to run
+- **Button icons:** walk up to an NPC. Pick up a controller and the prompt changes to its button;
+  touch the keyboard and it changes back.
+- **The Memorial:** start a hardcore climber, fall, and return to the title. The Memorial lists
+  the climber.
+
+### How to test
+```bash
+godot --headless --path . res://tests/polish_test.tscn   # 54 checks (windowed: -- --shots=DIR for 7 screenshots)
+```
+The polish test covers:
+- the icon for each kind of button on every device
+- icon sizes and redraws, and the PromptRow templates
+- each game prompt following the device
+- an icon sheet of all four devices (a screenshot)
+- the Memorial: recorded on a hardcore death and not on an ordinary one; newest first; bad
+  entries and damaged files; the 100-name cap; the title screen panel
+
+### Test results (2026-12-10)
+- **Headless:** all 14 suites pass. polish 54, shared 63, floors 253, forge 68, net 107,
+  expansion 99, save 91, story 56, boss 73, world 137, rpg 131, combat 65, smoke 28, flow 9:
+  **1,234 checks**, with no errors or leaks.
+- **Windowed:** the polish test passes. I reviewed the icon sheet, the HUD prompt on PlayStation
+  and on keyboard, the dialogue hint, the character menu, the hardcore death screen and the
+  Memorial.
+
+### Known issues / limitations
+- **The F1 controls panel is still text.** It lists keyboard and controller side by side, which
+  reads better as words.
+- **Some in-menu buttons keep a short key name in their text** ("Drop (Del / X)").
+- **The Memorial is per computer.** It lives next to the saves and isn't shared online.
+- **A damaged Memorial file reads as empty,** and the next fallen climber starts a new list.
+
+---
+
+## The milestone plan is complete
+Milestones 1 to 13 are done. Possible next steps:
+- Floors 6 and up with the floor generator (the story bible covers 100 floors).
+- A dedicated headless server, so enemies are shared in every scene.
+- Unique attack sets for the floor bosses.
+- Accounts, guilds and trading (designed in ARCHITECTURE, not built).

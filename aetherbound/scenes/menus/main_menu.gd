@@ -30,6 +30,11 @@ const WEAPON_NAMES := ["Arming sword", "Greatsword"]
 
 var continue_button: Button
 var load_button: Button
+## The Memorial: hardcore climbers who fell (shown when there is at least one).
+var memorial_button: Button
+var memorial_panel: PanelContainer
+var memorial_list: VBoxContainer
+var _memorial_back: Button
 var load_panel: PanelContainer
 var hardcore_check: CheckBox
 var slot_option: OptionButton
@@ -88,6 +93,7 @@ func _show_main() -> void:
 	credits_panel.visible = false
 	settings_panel.visible = false
 	load_panel.visible = false
+	memorial_panel.visible = false
 	_confirm_delete = -1
 	_refresh_saves()
 	if continue_button.visible:
@@ -101,6 +107,8 @@ func _show_panel(panel: Control) -> void:
 	panel.visible = true
 	if panel == load_panel:
 		_refresh_slot_rows()
+	elif panel == memorial_panel:
+		_refresh_memorial()
 	elif panel == create_panel:
 		name_edit.grab_focus()
 		knight.play_once("Cheer", 0.2)
@@ -211,6 +219,69 @@ func _build_save_controls() -> void:
 	_load_back.pressed.connect(_show_main)
 	lv.add_child(_load_back)
 	load_button.pressed.connect(_show_panel.bind(load_panel))
+	_build_memorial()
+
+
+func _build_memorial() -> void:
+	memorial_button = Button.new()
+	memorial_button.name = "MemorialButton"
+	memorial_button.text = "The Memorial"
+	main_buttons.add_child(memorial_button)
+	main_buttons.move_child(memorial_button, settings_button.get_index())
+	memorial_panel = PanelContainer.new()
+	memorial_panel.name = "MemorialPanel"
+	memorial_panel.visible = false
+	memorial_panel.position = Vector2(100, 330)
+	memorial_panel.custom_minimum_size = Vector2(820, 0)
+	create_panel.get_parent().add_child(memorial_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	memorial_panel.add_child(v)
+	var header := Label.new()
+	header.text = "The Memorial"
+	header.theme_type_variation = &"HeaderMedium"
+	v.add_child(header)
+	var sub := Label.new()
+	sub.text = "Hardcore climbers who fell in the Spire. One life each; their names stay."
+	sub.add_theme_font_size_override("font_size", 15)
+	sub.add_theme_color_override("font_color", Color(0.75, 0.77, 0.82))
+	v.add_child(sub)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(800, 300)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	memorial_list = VBoxContainer.new()
+	memorial_list.name = "List"
+	memorial_list.add_theme_constant_override("separation", 10)
+	memorial_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(memorial_list)
+	_memorial_back = Button.new()
+	_memorial_back.text = "Back"
+	_memorial_back.pressed.connect(_show_main)
+	v.add_child(_memorial_back)
+	memorial_button.pressed.connect(_show_panel.bind(memorial_panel))
+
+
+## Fill the Memorial panel from disk, newest first.
+func _refresh_memorial() -> void:
+	for c in memorial_list.get_children():
+		memorial_list.remove_child(c)
+		c.queue_free()
+	var names := SaveManager.memorial()
+	for i in names.size():
+		var e := names[i]
+		var row := Label.new()
+		row.name = "Fallen%d" % (i + 1)
+		row.text = SaveManager.memorial_line(e)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_theme_font_size_override("font_size", 16)
+		row.add_theme_color_override("font_color", Color(0.92, 0.88, 0.8) if i % 2 == 0 else Color(0.82, 0.8, 0.76))
+		memorial_list.add_child(row)
+	if names.is_empty():
+		var none := Label.new()
+		none.text = "No names yet."
+		memorial_list.add_child(none)
+	_memorial_back.grab_focus()
 
 
 ## Show / hide Continue and Load Game to match what's on disk.
@@ -224,6 +295,7 @@ func _refresh_saves() -> void:
 	for i in SaveManager.SLOT_COUNT:
 		any = any or SaveManager.has_save(i)
 	load_button.visible = any
+	memorial_button.visible = not SaveManager.memorial().is_empty()
 	begin_button.text = "New Climber" if any else "Begin the Ascent"
 
 

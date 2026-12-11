@@ -381,15 +381,12 @@ func _build() -> void:
 	_message = _label("", 17, MUTED)
 	_message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(_message)
+	var leave_hint := PromptRow.new(15, MUTED)
+	leave_hint.name = "LeaveHint"
+	leave_hint.set_template("{ui_cancel}")
+	bottom.add_child(leave_hint)
 	var close_b := Button.new()
-	close_b.text = "Leave (%s)" % InputHints.label("ui_cancel")
+	close_b.text = "Leave"
 	close_b.name = "LeaveButton"
-	InputHints.device_changed.connect(_on_device_changed)
 	close_b.pressed.connect(close)
 	bottom.add_child(close_b)
-
-
-func _on_device_changed(_d: String) -> void:
-	var b := find_child("LeaveButton", true, false) as Button
-	if b:
-		b.text = "Leave (%s)" % InputHints.label("ui_cancel")

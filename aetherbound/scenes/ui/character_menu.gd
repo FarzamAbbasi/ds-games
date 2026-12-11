@@ -25,7 +25,7 @@ const COLUMNS := 8
 ## Seconds before an item the player dropped can be picked up again (they must also walk away).
 const DROP_PICKUP_DELAY := 2.0
 
-var _keys_label: Label
+var _keys_label: PromptRow
 var floor_node: FloorBase
 var sheet: CharacterSheet
 ## Selected pack slot (-1 = none) or equipment slot ("" = none). Only one is set at a time.
@@ -459,9 +459,10 @@ func _build() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(24, 0)
 	top.add_child(gap)
-	_keys_label = _label(_keys_text(), 15, MUTED)
+	_keys_label = PromptRow.new(16, MUTED)
+	_keys_label.name = "Keys"
+	_keys_label.set_template("Tabs  {menu_tab_prev} {menu_tab_next}     Close  {character_menu} {ui_cancel}")
 	top.add_child(_keys_label)
-	InputHints.device_changed.connect(_on_device_changed)
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 28)
@@ -809,12 +810,3 @@ func _show_quest(id: String) -> void:
 		out.append("[color=#%s]Reward: %s[/color]" % [GOLD.to_html(false), q.reward_summary()])
 	_quest_body.text = "\n".join(out)
 
-
-## The tab / close hint for the device in use.
-func _keys_text() -> String:
-	return "Tabs: %s / %s    Close: %s / %s" % [InputHints.label("menu_tab_prev"), InputHints.label("menu_tab_next"),
-			InputHints.label("character_menu"), InputHints.label("ui_cancel")]
-
-
-func _on_device_changed(_d: String) -> void:
-	_keys_label.text = _keys_text()

@@ -258,8 +258,9 @@ func _town_tests() -> void:
 	await face(maren)
 	check(_p.focus_interactable == maren, "standing in front of Maren focuses her")
 	await frames(2)
-	var prompt := _floor.hud.get_node("%Prompt") as Label
+	var prompt := _floor.hud.find_child("Prompt", true, false) as PromptRow
 	check(prompt.visible and "Talk to Elder Maren" in prompt.text, "the HUD prompt says \"%s\"" % prompt.text)
+	check(prompt.actions() == ["interact"], "with the interact button drawn as an icon")
 	var y0 := _p.global_position.y
 	await tap("interact")
 	await frames(2)

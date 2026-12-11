@@ -121,7 +121,8 @@ aetherbound/
 │   ├── ui/                    hud, compass, stat_bar, combat_overlay, action_bar, item_icon,
 │   │                          character_menu (+ journal), pause_menu, settings_panel, loading_screen,
 │   │                          dialogue_box, shop_menu, boss_bar, cutscene_player, death_screen, waystone_menu, social_hud (chat, party),
-│   │                          multiplayer_panel, aether_theme.tres
+│   │                          multiplayer_panel, button_icon + prompt_row (button prompts drawn as
+│   │                          icons), aether_theme.tres
 │   └── world/
 │       ├── common/            reusable world pieces: floor_base, island_terrain, prop_scatter,
 │       │                      grass_field, floating_island, area_zone, waystone, point_of_interest,
@@ -157,7 +158,7 @@ Planned folders (created when their milestone starts, not before):
 | `SaveManager` | autoload/save_manager.gd | Three JSON save slots with `.tmp` / `.bak` safe writes; autosave requests from EventBus signals; `save_game`, `load_game`, `read_slot`, `slot_info`, `describe`, `latest_slot`, `first_free_slot`, `delete_slot`; deletes a hardcore slot on death; saves when the window closes. See section 9. |
 | `AudioManager` | autoload/audio_manager.gd | Music, SFX, Ambience and UI buses (volumes from Settings). Pooled 3D (24) and 2D (10) voices: `play(sound)`, `play_at(sound, pos)`, numbered variants (`hit_1`, `hit_2` …) picked at random. `play_music` / `play_ambience` cross-fade; floor music follows `FloorData.music_town` / `music_wild` by safe zone, and the boss theme follows `boss_engaged`. Rain loop via `set_weather_sound`. Every Button clicks. Plays nothing on the Dummy driver (headless), but still records `recent` for tests. |
 | `Effects` | autoload/effects.gd | Short CPUParticles3D bursts that free themselves: `sparks`, `dust`, `burst`, `level_up`, `rest_swirl`, `bone_dust`. Listens to EventBus for hits, level-ups and deaths. One generated soft-dot texture is shared by every effect. |
-| `InputHints` | autoload/input_hints.gd | Remembers the last input device (keyboard / xbox / playstation / nintendo) and gives `label(action)` (“E”, “A”, “Cross”, “LB” …). UIs re-label on `device_changed`. |
+| `InputHints` | autoload/input_hints.gd | Remembers the last input device (keyboard / xbox / playstation / nintendo) and gives `label(action)` (“E”, “A”, “Cross”, “LB” …) and `icon_spec(action)` (what ButtonIcon draws: a key cap, a mouse button, a face button in the family's colours and symbols, a shoulder, trigger, stick, d-pad arm or menu button). Prompts are `PromptRow` templates such as `"{interact}  Talk"`; icons redraw on `device_changed`. |
 | `Net` | autoload/net.gd | The game's `NetSession` (see section 10): `host_game(port)`, `join_game(address)`, `leave()`, the roster, chat and parties. Handles `--host` / `--join=` on the command line, leaves on the title screen, sends level changes, logs to the console. |
 | `StoryDirector` | autoload/story_director.gd | Loads every `StoryEvent` and `LoreEntry`. On `floor_entered` / `flag_changed` it queues eligible events (scene, required and blocking flags, not yet done), and plays each one once through the floor's `CutscenePlayer` when no dialogue, shop, menu, pause, load or death is in the way. Marks `story:<id>` before playing, so skipping can't replay it. `enabled = false` turns it off for tests. |
 
@@ -365,7 +366,7 @@ Hud (CanvasLayer) hud.gd
 | DialogueBox | calls `CameraRig.frame_conversation(point)` / `end_conversation()` | CameraRig (over-the-shoulder framing) |
 | SaveManager | `EventBus.game_saved(slot, reason)` | Hud (Saved mark), tests |
 | DeathScreen | `EventBus.death_choice_made(choice)` | FloorBase (rise, travel, load or title) |
-| Player | `EventBus.player_died` | FloorBase (XP penalty, death screen), SaveManager (hardcore delete), GameState (stats) |
+| Player | `EventBus.player_died` | FloorBase (XP penalty, death screen), SaveManager (hardcore: Memorial, then delete), GameState (stats) |
 | EventBus floor, zone and boss signals | `floor_entered`, `current_zone_changed`, `boss_engaged/reset/defeated` | AudioManager (music and ambience) |
 | EventBus combat and reward signals | `damage_dealt`, `player_leveled_up`, `enemy_killed`, `loot_picked_up`, quest signals | AudioManager (sounds), Effects (sparks, level-up, bone dust) |
 | InputHints | `device_changed(device)` | Hud, CutscenePlayer, DialogueBox, ShopMenu, CharacterMenu (re-label prompts) |
@@ -578,8 +579,13 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
     - go to the title
   - **Hardcore:** SaveManager deletes the slot as `player_died` fires. The screen shows the run's
     statistics, and the only choice is the title.
-- **Not built** from the original design: a SHA-256 checksum, a table of version migrations (only
-  v1 exists), and a hardcore "memorial" record.
+- **The Memorial (Milestone 13):** before a hardcore slot is deleted, `record_fallen()` adds
+  {name, level, floor, floor_name, place, cause, kills, bosses, play_time, time} to
+  `memorial.json` in `save_dir` (written through a `.tmp` file, newest first, at most 100 names).
+  `memorial()` reads it back, skipping or cleaning bad entries; a damaged file reads as empty. The
+  title screen's **The Memorial** button (shown once there is a name) lists them.
+- **Not built** from the original design: a SHA-256 checksum, and a table of version migrations
+  (only v1 exists).
 - **Tests** set `SaveManager.save_dir = "user://test_saves/"`.
 
 ## 10. Multiplayer (Milestones 9 and 12, built)
@@ -677,7 +683,7 @@ The `SaveManager` autoload owns three slots: `user://saves/slot_1.json` … `slo
 | 10 | The Second Gate | ✅ The Cold Seal quest (Cinder Cores), the Cinder Forge arena, Korrath (3 phases, summons, epic loot), Floor 3 unlock, three cutscenes |
 | 11 | Floors 3–5 | ✅ Thornwild, Mirrorfall Lakes and the Sunken Dunes from a shared floor generator: camps, guides, merchants, two enemy types each, four quests each, lore, sealed gates, three bosses (Vexis, Ysolde, Ankharet), Waystone travel to all five floors |
 | 12 | Shared enemies | ✅ The host runs the enemies and bosses of its scene for everyone there: snapshots, host-checked hits and parries, enemies that fight any player, relayed boss ground attacks, kill credit for everyone who fought (and their party) |
-| 13 | Polish | Button icons, hardcore memorial |
+| 13 | Polish | ✅ Button prompts drawn as icons for keyboard, mouse, Xbox, PlayStation and Nintendo (HUD, dialogue, cutscenes, character menu, shop), and the hardcore Memorial on the title screen |
 
 ---
 

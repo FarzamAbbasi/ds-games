@@ -24,7 +24,7 @@ var _speaker: Label
 var _line: Label
 var _title: Label
 var _subtitle: Label
-var _hint: Label
+var _hint: PromptRow
 var _shot_tween: Tween
 var _shot_end := 0
 var _look_from := Vector3.ZERO
@@ -353,10 +353,10 @@ func _build() -> void:
 	titles.add_child(_title)
 	_subtitle = _label(22, Color(0.9, 0.9, 0.95))
 	titles.add_child(_subtitle)
-	_hint = _label(14, Color(0.7, 0.7, 0.75))
-	_hint.text = "%s  skip" % InputHints.label("pause")
-	InputHints.device_changed.connect(_on_device_changed)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint = PromptRow.new(15, Color(0.75, 0.75, 0.8), 4)
+	_hint.name = "Hint"
+	_hint.alignment = BoxContainer.ALIGNMENT_END
+	_hint.set_template("{pause}  skip")
 	_hint.anchor_left = 0.6
 	_hint.anchor_right = 0.98
 	_hint.anchor_top = 1.0 - BAR * 0.6
@@ -374,6 +374,3 @@ func _label(size_px: int, colour: Color) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
-
-func _on_device_changed(_d: String) -> void:
-	_hint.text = "%s  skip" % InputHints.label("pause")

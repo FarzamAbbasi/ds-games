@@ -60,7 +60,7 @@ func show_death(lost_xp: int, cause: String, delay: float) -> void:
 	_cause.text = "Felled by %s." % cause if cause != "" else "The Spire claims another climber."
 	if hc:
 		var minutes := int(GameState.play_time / 60.0)
-		_cost.text = "Hardcore: one life. This save has been erased."
+		_cost.text = "Hardcore: one life. This save has been erased, and your name is carved on the Memorial."
 		_summary.text = "%s  ·  Level %d  ·  Floor %d  ·  %d foes defeated  ·  %dh %02dm in the Spire" % [
 				GameState.character_name, GameState.character.level, GameState.current_floor,
 				int(GameState.stats.get("kills", 0)), minutes / 60, minutes % 60]
